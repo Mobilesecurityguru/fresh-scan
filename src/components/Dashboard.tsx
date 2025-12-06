@@ -1,0 +1,79 @@
+import { useFoodInventory } from '@/hooks/useFoodInventory';
+import { FoodCard } from './FoodCard';
+import { MealCard } from './MealCard';
+import { StatsCard } from './StatsCard';
+import { PhotoUpload } from './PhotoUpload';
+import { Badge } from '@/components/ui/badge';
+import { AlertTriangle, Utensils, Package } from 'lucide-react';
+import { toast } from 'sonner';
+
+export function Dashboard() {
+  const { foods, urgentFoods, mealSuggestions, stats, removeFood } = useFoodInventory();
+
+  const handleRemove = (id: string) => {
+    removeFood(id);
+    toast.success('Item marked as used!', {
+      description: 'Great job reducing waste!',
+    });
+  };
+
+  const handleScan = () => {
+    // Scan completed - toast is handled in PhotoUpload
+  };
+
+  return (
+    <div className="container px-4 py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left Column - Inventory */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Urgent Items Alert */}
+          {urgentFoods.length > 0 && (
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-expiring-soon/10 border border-expiring-soon/20">
+              <AlertTriangle className="w-5 h-5 text-expiring-soon shrink-0" />
+              <p className="text-sm text-foreground">
+                <span className="font-semibold">{urgentFoods.length} items</span> need your attention before they expire!
+              </p>
+            </div>
+          )}
+
+          {/* Food Inventory */}
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-primary" />
+                <h2 className="text-lg font-bold text-foreground">Your Inventory</h2>
+              </div>
+              <Badge variant="secondary">{foods.length} items</Badge>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+              {foods.map((food) => (
+                <FoodCard key={food.id} food={food} onRemove={handleRemove} />
+              ))}
+            </div>
+          </section>
+
+          {/* Meal Suggestions */}
+          <section>
+            <div className="flex items-center gap-2 mb-4">
+              <Utensils className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-bold text-foreground">Smart Meal Ideas</h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+              {mealSuggestions.map((meal) => (
+                <MealCard key={meal.id} meal={meal} />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column - Sidebar */}
+        <div className="space-y-6">
+          <PhotoUpload onScan={handleScan} />
+          <StatsCard stats={stats} />
+        </div>
+      </div>
+    </div>
+  );
+}

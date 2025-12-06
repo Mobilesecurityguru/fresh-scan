@@ -1,0 +1,65 @@
+import { Button } from '@/components/ui/button';
+import { ArrowRight, Sparkles, TrendingDown } from 'lucide-react';
+
+interface HeroSectionProps {
+  onGetStarted: () => void;
+}
+
+export function HeroSection({ onGetStarted }: HeroSectionProps) {
+  return (
+    <section className="relative overflow-hidden py-12 md:py-20">
+      {/* Background decoration */}
+      <div className="absolute inset-0 -z-10">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-fresh/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-10 right-10 w-96 h-96 bg-savings/10 rounded-full blur-3xl" />
+      </div>
+
+      <div className="container px-4">
+        <div className="max-w-3xl mx-auto text-center stagger-children">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+            <Sparkles className="w-4 h-4" />
+            AI-Powered Food Tracking
+          </div>
+
+          <h1 className="text-4xl md:text-6xl font-extrabold text-foreground leading-tight mb-6">
+            Never Waste
+            <span className="block text-gradient-fresh">Food Again</span>
+          </h1>
+
+          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+            Snap a photo of your groceries. Our AI identifies every item, predicts freshness, 
+            and helps you eat everything before it spoils. 
+            <span className="font-semibold text-foreground"> Save money. Reduce waste. Eat better.</span>
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+            <Button variant="hero" onClick={onGetStarted}>
+              Start Tracking Free
+              <ArrowRight className="w-5 h-5" />
+            </Button>
+            <Button variant="outline" size="xl" className="rounded-xl">
+              See How It Works
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <TrendingDown className="w-4 h-4 text-savings" />
+              <span>Avg. <strong className="text-foreground">$127</strong> saved/month</span>
+            </div>
+            <div className="w-px h-4 bg-border hidden sm:block" />
+            <div className="flex items-center gap-2">
+              <span>🥬</span>
+              <span><strong className="text-foreground">85%</strong> less food waste</span>
+            </div>
+            <div className="w-px h-4 bg-border hidden sm:block" />
+            <div className="flex items-center gap-2">
+              <span>⚡</span>
+              <span><strong className="text-foreground">2 seconds</strong> to scan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

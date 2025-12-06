@@ -12,12 +12,16 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        fresh: "border-fresh/30 bg-fresh/10 text-fresh",
+        warning: "border-expiring-soon/30 bg-expiring-soon/10 text-expiring-soon",
+        danger: "border-expired/30 bg-expired/10 text-expired",
+        savings: "border-savings/30 bg-savings/10 text-savings",
       },
     },
     defaultVariants: {
       variant: "default",
     },
-  },
+  }
 );
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {}
