@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles, TrendingDown } from 'lucide-react';
+import { ArrowRight, Sparkles, TrendingDown, Shield } from 'lucide-react';
+import { PrivacyBadge } from './PrivacyBadge';
 
 interface HeroSectionProps {
   onGetStarted: () => void;
@@ -7,7 +8,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
   return (
-    <section className="relative overflow-hidden py-12 md:py-20">
+    <section id="hero" className="relative overflow-hidden py-12 md:py-20">
       {/* Background decoration */}
       <div className="absolute inset-0 -z-10">
         <div className="absolute top-20 left-10 w-72 h-72 bg-fresh/20 rounded-full blur-3xl" />
@@ -16,9 +17,12 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
       <div className="container px-4">
         <div className="max-w-3xl mx-auto text-center stagger-children">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-            <Sparkles className="w-4 h-4" />
-            AI-Powered Food Tracking
+          <div className="flex items-center justify-center gap-3 mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
+              <Sparkles className="w-4 h-4" />
+              AI-Powered Food Tracking
+            </div>
+            <PrivacyBadge variant="inline" />
           </div>
 
           <h1 className="text-4xl md:text-6xl font-extrabold text-foreground leading-tight mb-6">
@@ -42,7 +46,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground mb-8">
             <div className="flex items-center gap-2">
               <TrendingDown className="w-4 h-4 text-savings" />
               <span>Avg. <strong className="text-foreground">$127</strong> saved/month</span>
@@ -57,6 +61,12 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               <span>⚡</span>
               <span><strong className="text-foreground">2 seconds</strong> to scan</span>
             </div>
+          </div>
+
+          {/* Privacy Trust Banner */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/50 border border-border text-sm text-muted-foreground">
+            <Shield className="w-4 h-4 text-primary" />
+            <span>Your data stays private. Always.</span>
           </div>
         </div>
       </div>

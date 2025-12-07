@@ -3,6 +3,7 @@ import { FoodCard } from './FoodCard';
 import { MealCard } from './MealCard';
 import { StatsCard } from './StatsCard';
 import { PhotoUpload } from './PhotoUpload';
+import { PrivacyBadge } from './PrivacyBadge';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Utensils, Package } from 'lucide-react';
 import { toast } from 'sonner';
@@ -72,6 +73,7 @@ export function Dashboard() {
         <div className="space-y-6">
           <PhotoUpload onScan={handleScan} />
           <StatsCard stats={stats} />
+          <PrivacyBadge variant="full" />
         </div>
       </div>
     </div>
