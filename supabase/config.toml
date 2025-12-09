@@ -2,3 +2,6 @@ project_id = "teiiwtmknoyfakamjwyb"
 
 [functions.check-expiring-food]
 verify_jwt = false
+
+[functions.scan-groceries]
+verify_jwt = false
