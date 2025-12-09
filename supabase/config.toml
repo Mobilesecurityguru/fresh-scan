@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.estimate-nutrition]
 verify_jwt = false
+
+[functions.lookup-barcode]
+verify_jwt = false
