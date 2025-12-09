@@ -62,6 +62,42 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          created_at: string
+          days_before_expiry: number
+          email_enabled: boolean
+          email_frequency: string
+          expiration_alerts: boolean
+          id: string
+          meal_reminders: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_before_expiry?: number
+          email_enabled?: boolean
+          email_frequency?: string
+          expiration_alerts?: boolean
+          id?: string
+          meal_reminders?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days_before_expiry?: number
+          email_enabled?: boolean
+          email_frequency?: string
+          expiration_alerts?: boolean
+          id?: string
+          meal_reminders?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string

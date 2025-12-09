@@ -14,6 +14,14 @@ interface FoodItem {
   expiration_date: string;
 }
 
+interface UserPreferences {
+  user_id: string;
+  email_enabled: boolean;
+  email_frequency: string;
+  expiration_alerts: boolean;
+  days_before_expiry: number;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -26,21 +34,30 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const today = new Date();
-    const threeDaysFromNow = new Date(today);
-    threeDaysFromNow.setDate(today.getDate() + 3);
     
-    const oneDayFromNow = new Date(today);
-    oneDayFromNow.setDate(today.getDate() + 1);
-
     console.log('Checking for expiring items...');
     console.log('Today:', today.toISOString().split('T')[0]);
 
-    // Get all non-consumed items expiring within 3 days
-    const { data: expiringItems, error: fetchError } = await supabase
+    // Get all user preferences
+    const { data: allPreferences } = await supabase
+      .from('notification_preferences')
+      .select('*');
+
+    const preferencesMap = new Map<string, UserPreferences>();
+    allPreferences?.forEach(pref => {
+      preferencesMap.set(pref.user_id, pref);
+    });
+
+    // Get all non-consumed items (we'll filter by user preferences later)
+    const maxDays = 7; // Maximum days to look ahead
+    const maxDate = new Date(today);
+    maxDate.setDate(today.getDate() + maxDays);
+
+    const { data: allExpiringItems, error: fetchError } = await supabase
       .from('food_inventory')
       .select('id, user_id, name, category, expiration_date')
       .eq('is_consumed', false)
-      .lte('expiration_date', threeDaysFromNow.toISOString().split('T')[0])
+      .lte('expiration_date', maxDate.toISOString().split('T')[0])
       .gte('expiration_date', today.toISOString().split('T')[0]);
 
     if (fetchError) {
@@ -48,9 +65,9 @@ serve(async (req) => {
       throw fetchError;
     }
 
-    console.log(`Found ${expiringItems?.length || 0} items expiring soon`);
+    console.log(`Found ${allExpiringItems?.length || 0} items expiring in next ${maxDays} days`);
 
-    if (!expiringItems || expiringItems.length === 0) {
+    if (!allExpiringItems || allExpiringItems.length === 0) {
       return new Response(JSON.stringify({ 
         message: 'No expiring items found',
         notificationsCreated: 0,
@@ -61,7 +78,7 @@ serve(async (req) => {
     }
 
     // Group items by user
-    const itemsByUser = expiringItems.reduce((acc, item) => {
+    const itemsByUser = allExpiringItems.reduce((acc, item) => {
       if (!acc[item.user_id]) {
         acc[item.user_id] = [];
       }
@@ -79,8 +96,33 @@ serve(async (req) => {
 
     let emailsSent = 0;
 
-    // Create notifications for each user
-    for (const [userId, items] of Object.entries(itemsByUser)) {
+    for (const [userId, allItems] of Object.entries(itemsByUser)) {
+      // Get user preferences (default to standard values if not set)
+      const prefs = preferencesMap.get(userId) || {
+        user_id: userId,
+        email_enabled: true,
+        email_frequency: 'daily',
+        expiration_alerts: true,
+        days_before_expiry: 3,
+      };
+
+      // Skip if user has disabled expiration alerts
+      if (!prefs.expiration_alerts) {
+        console.log(`User ${userId} has disabled expiration alerts, skipping`);
+        continue;
+      }
+
+      // Filter items based on user's days_before_expiry preference
+      const userMaxDate = new Date(today);
+      userMaxDate.setDate(today.getDate() + prefs.days_before_expiry);
+
+      const items = allItems.filter(item => {
+        const expDate = new Date(item.expiration_date);
+        return expDate <= userMaxDate;
+      });
+
+      if (items.length === 0) continue;
+
       // Check for existing notifications today
       const todayStart = new Date(today);
       todayStart.setHours(0, 0, 0, 0);
@@ -99,6 +141,9 @@ serve(async (req) => {
       const newItems = items.filter(item => !existingItemIds.has(item.id));
       
       if (newItems.length === 0) continue;
+
+      const oneDayFromNow = new Date(today);
+      oneDayFromNow.setDate(today.getDate() + 1);
 
       // Categorize by urgency
       const expiringToday = newItems.filter(item => 
@@ -121,7 +166,7 @@ serve(async (req) => {
           user_id: userId,
           type: 'expiration_warning',
           title: '⚠️ Food expires TODAY!',
-          message: `${itemNames}${moreCount} will expire today. Use them now to avoid waste!`,
+          message: `${itemNames}${moreCount} will expire today. Use them now!`,
           metadata: {
             item_ids: expiringToday.map(i => i.id),
             urgency: 'high',
@@ -138,7 +183,7 @@ serve(async (req) => {
           user_id: userId,
           type: 'expiration_warning',
           title: 'Food expires tomorrow',
-          message: `${itemNames}${moreCount} will expire tomorrow. Plan to use them soon!`,
+          message: `${itemNames}${moreCount} will expire tomorrow.`,
           metadata: {
             item_ids: expiringTomorrow.map(i => i.id),
             urgency: 'medium',
@@ -155,7 +200,7 @@ serve(async (req) => {
           user_id: userId,
           type: 'expiration_warning',
           title: 'Items expiring soon',
-          message: `${itemNames}${moreCount} will expire in the next few days.`,
+          message: `${itemNames}${moreCount} will expire soon.`,
           metadata: {
             item_ids: expiringSoon.map(i => i.id),
             urgency: 'low',
@@ -163,39 +208,43 @@ serve(async (req) => {
         });
       }
 
-      // Send email notification for all expiring items
-      const emailItems = newItems.map(item => {
-        const expDate = new Date(item.expiration_date);
-        const daysUntil = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-        return {
-          name: item.name,
-          expiresIn: daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`
-        };
-      });
-
-      try {
-        const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-notification-email`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${supabaseServiceKey}`,
-          },
-          body: JSON.stringify({
-            userId,
-            type: 'expiration',
-            items: emailItems
-          }),
+      // Send email if enabled and frequency is 'daily' or 'immediate'
+      if (prefs.email_enabled && (prefs.email_frequency === 'daily' || prefs.email_frequency === 'immediate')) {
+        const emailItems = newItems.map(item => {
+          const expDate = new Date(item.expiration_date);
+          const daysUntil = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          return {
+            name: item.name,
+            expiresIn: daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`
+          };
         });
 
-        if (emailResponse.ok) {
-          emailsSent++;
-          console.log(`Email sent to user ${userId}`);
-        } else {
-          const errorText = await emailResponse.text();
-          console.error(`Failed to send email to user ${userId}:`, errorText);
+        try {
+          const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-notification-email`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseServiceKey}`,
+            },
+            body: JSON.stringify({
+              userId,
+              type: 'expiration',
+              items: emailItems
+            }),
+          });
+
+          if (emailResponse.ok) {
+            emailsSent++;
+            console.log(`Email sent to user ${userId}`);
+          } else {
+            const errorText = await emailResponse.text();
+            console.error(`Failed to send email to user ${userId}:`, errorText);
+          }
+        } catch (emailError) {
+          console.error(`Error sending email to user ${userId}:`, emailError);
         }
-      } catch (emailError) {
-        console.error(`Error sending email to user ${userId}:`, emailError);
+      } else {
+        console.log(`Skipping email for user ${userId}: enabled=${prefs.email_enabled}, frequency=${prefs.email_frequency}`);
       }
     }
 
@@ -214,7 +263,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ 
       message: 'Expiration check complete',
-      itemsChecked: expiringItems.length,
+      itemsChecked: allExpiringItems.length,
       notificationsCreated: notifications.length,
       emailsSent,
     }), {
