@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Package, AlertTriangle, Clock, Leaf, Search, Filter, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { Header } from '@/components/Header';
 import { AddFoodDialog } from '@/components/AddFoodDialog';
 import { FoodItemCard } from '@/components/FoodItemCard';
 import { ScanGroceries } from '@/components/ScanGroceries';
+import { MealSuggestions } from '@/components/MealSuggestions';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -98,9 +99,23 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* AI Scanner */}
-        <div className="mb-8">
+        {/* AI Scanner & Meal Suggestions */}
+        <div className="grid lg:grid-cols-2 gap-6 mb-8">
           <ScanGroceries />
+          <MealSuggestions 
+            expiringItems={items
+              .filter(item => {
+                const freshness = getFreshnessStatus(item.expiration_date);
+                return freshness.daysLeft >= 0 && freshness.daysLeft <= 5;
+              })
+              .map(item => ({
+                id: item.id,
+                name: item.name,
+                daysUntilExpiry: getFreshnessStatus(item.expiration_date).daysLeft,
+                quantity: item.quantity || 1,
+                unit: item.unit || 'item'
+              }))}
+          />
         </div>
 
         {/* Stats Cards */}

@@ -1,5 +1,8 @@
 project_id = "teiiwtmknoyfakamjwyb"
 
+[functions.suggest-meals]
+verify_jwt = false
+
 [functions.check-expiring-food]
 verify_jwt = false
 
