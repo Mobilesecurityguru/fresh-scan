@@ -16,46 +16,64 @@ export type Database = {
     Tables: {
       food_inventory: {
         Row: {
+          calories: number | null
+          carbs: number | null
           category: string | null
           created_at: string
           expiration_date: string
+          fat: number | null
+          fiber: number | null
           id: string
           image_url: string | null
           is_consumed: boolean
           name: string
           notes: string | null
+          protein: number | null
           purchase_date: string | null
           quantity: number | null
+          serving_size: string | null
           unit: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          calories?: number | null
+          carbs?: number | null
           category?: string | null
           created_at?: string
           expiration_date: string
+          fat?: number | null
+          fiber?: number | null
           id?: string
           image_url?: string | null
           is_consumed?: boolean
           name: string
           notes?: string | null
+          protein?: number | null
           purchase_date?: string | null
           quantity?: number | null
+          serving_size?: string | null
           unit?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          calories?: number | null
+          carbs?: number | null
           category?: string | null
           created_at?: string
           expiration_date?: string
+          fat?: number | null
+          fiber?: number | null
           id?: string
           image_url?: string | null
           is_consumed?: boolean
           name?: string
           notes?: string | null
+          protein?: number | null
           purchase_date?: string | null
           quantity?: number | null
+          serving_size?: string | null
           unit?: string | null
           updated_at?: string
           user_id?: string
@@ -130,6 +148,89 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      nutrition_goals: {
+        Row: {
+          created_at: string
+          daily_calories: number
+          daily_carbs: number
+          daily_fat: number
+          daily_protein: number
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_calories?: number
+          daily_carbs?: number
+          daily_fat?: number
+          daily_protein?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_calories?: number
+          daily_carbs?: number
+          daily_fat?: number
+          daily_protein?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nutrition_logs: {
+        Row: {
+          calories: number
+          carbs: number
+          created_at: string
+          fat: number
+          food_item_id: string | null
+          food_name: string
+          id: string
+          logged_at: string
+          protein: number
+          servings: number
+          user_id: string
+        }
+        Insert: {
+          calories?: number
+          carbs?: number
+          created_at?: string
+          fat?: number
+          food_item_id?: string | null
+          food_name: string
+          id?: string
+          logged_at?: string
+          protein?: number
+          servings?: number
+          user_id: string
+        }
+        Update: {
+          calories?: number
+          carbs?: number
+          created_at?: string
+          fat?: number
+          food_item_id?: string | null
+          food_name?: string
+          id?: string
+          logged_at?: string
+          protein?: number
+          servings?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutrition_logs_food_item_id_fkey"
+            columns: ["food_item_id"]
+            isOneToOne: false
+            referencedRelation: "food_inventory"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

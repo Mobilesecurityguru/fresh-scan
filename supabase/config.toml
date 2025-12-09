@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.send-notification-email]
 verify_jwt = false
+
+[functions.estimate-nutrition]
+verify_jwt = false

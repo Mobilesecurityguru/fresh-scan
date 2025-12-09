@@ -17,6 +17,7 @@ import { FoodItemCard } from '@/components/FoodItemCard';
 import { ScanGroceries } from '@/components/ScanGroceries';
 import { MealSuggestions } from '@/components/MealSuggestions';
 import { ShoppingList } from '@/components/ShoppingList';
+import { NutritionTracker } from '@/components/NutritionTracker';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -107,8 +108,8 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* AI Scanner, Meal Suggestions & Shopping List */}
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
+        {/* AI Scanner, Meal Suggestions, Shopping List & Nutrition */}
+        <div className="grid lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
           <ScanGroceries />
           <MealSuggestions 
             expiringItems={items
@@ -132,6 +133,16 @@ export default function Inventory() {
           <ShoppingList 
             savedMeals={savedMeals}
             inventoryItems={items.map(item => ({ name: item.name }))}
+          />
+          <NutritionTracker 
+            inventoryItems={items.map(item => ({
+              id: item.id,
+              name: item.name,
+              calories: item.calories ?? null,
+              protein: item.protein ?? null,
+              carbs: item.carbs ?? null,
+              fat: item.fat ?? null,
+            }))}
           />
         </div>
 
