@@ -24,6 +24,10 @@ interface SavedMeal {
   ingredients: string[];
   cook_time: string | null;
   created_at: string;
+  calories?: number | null;
+  protein?: number | null;
+  carbs?: number | null;
+  fat?: number | null;
 }
 
 interface ExpiringItem {

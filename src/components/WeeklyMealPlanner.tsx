@@ -29,6 +29,10 @@ interface SavedMeal {
   name: string;
   ingredients: string[];
   cook_time: string | null;
+  calories?: number | null;
+  protein?: number | null;
+  carbs?: number | null;
+  fat?: number | null;
 }
 
 interface MealPlan {
@@ -581,7 +585,53 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
         )}
 
         {!loading && mealPlans.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-border/50">
+          <div className="mt-4 pt-4 border-t border-border/50 space-y-3">
+            {/* Nutrition Summary */}
+            {(() => {
+              const nutritionTotals = mealPlans.reduce(
+                (acc, plan) => {
+                  if (plan.saved_meals) {
+                    acc.calories += plan.saved_meals.calories || 0;
+                    acc.protein += plan.saved_meals.protein || 0;
+                    acc.carbs += plan.saved_meals.carbs || 0;
+                    acc.fat += plan.saved_meals.fat || 0;
+                    if (plan.saved_meals.calories) acc.mealsWithData++;
+                  }
+                  return acc;
+                },
+                { calories: 0, protein: 0, carbs: 0, fat: 0, mealsWithData: 0 }
+              );
+
+              return nutritionTotals.mealsWithData > 0 ? (
+                <div className="p-3 rounded-lg bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm font-medium text-foreground">Weekly Nutrition</span>
+                    <Badge variant="outline" className="text-xs">
+                      {nutritionTotals.mealsWithData} meals with data
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-4 gap-3">
+                    <div className="text-center">
+                      <p className="text-lg font-bold text-foreground">{Math.round(nutritionTotals.calories)}</p>
+                      <p className="text-xs text-muted-foreground">Calories</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-lg font-bold text-blue-600 dark:text-blue-400">{Math.round(nutritionTotals.protein)}g</p>
+                      <p className="text-xs text-muted-foreground">Protein</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{Math.round(nutritionTotals.carbs)}g</p>
+                      <p className="text-xs text-muted-foreground">Carbs</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{Math.round(nutritionTotals.fat)}g</p>
+                      <p className="text-xs text-muted-foreground">Fat</p>
+                    </div>
+                  </div>
+                </div>
+              ) : null;
+            })()}
+
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-muted-foreground">This week:</span>
               <Badge variant="secondary">
