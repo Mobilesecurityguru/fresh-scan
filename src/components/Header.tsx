@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Leaf, Bell, Settings, LogOut, User } from 'lucide-react';
+import { Leaf, Settings, LogOut, User } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   DropdownMenu,
@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { NotificationsDropdown } from '@/components/NotificationsDropdown';
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -35,10 +36,7 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-expiring-soon" />
-          </Button>
+          {user && <NotificationsDropdown />}
           
           {user ? (
             <DropdownMenu>
