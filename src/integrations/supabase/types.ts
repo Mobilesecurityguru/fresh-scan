@@ -207,6 +207,50 @@ export type Database = {
         }
         Relationships: []
       }
+      meal_plans: {
+        Row: {
+          created_at: string
+          custom_meal_name: string | null
+          date: string
+          id: string
+          meal_type: string
+          notes: string | null
+          saved_meal_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          custom_meal_name?: string | null
+          date: string
+          id?: string
+          meal_type: string
+          notes?: string | null
+          saved_meal_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          custom_meal_name?: string | null
+          date?: string
+          id?: string
+          meal_type?: string
+          notes?: string | null
+          saved_meal_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_plans_saved_meal_id_fkey"
+            columns: ["saved_meal_id"]
+            isOneToOne: false
+            referencedRelation: "saved_meals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           created_at: string

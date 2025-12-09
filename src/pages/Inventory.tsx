@@ -24,6 +24,7 @@ import { NutritionTracker } from '@/components/NutritionTracker';
 import { NutritionReports } from '@/components/NutritionReports';
 import { SavingsStats } from '@/components/SavingsStats';
 import { VoiceAddFood } from '@/components/VoiceAddFood';
+import { WeeklyMealPlanner } from '@/components/WeeklyMealPlanner';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -34,6 +35,7 @@ interface SavedMeal {
   id: string;
   name: string;
   ingredients: string[];
+  cook_time?: string | null;
 }
 
 export default function Inventory() {
@@ -121,6 +123,17 @@ export default function Inventory() {
           </div>
         </div>
 
+        {/* Weekly Meal Planner */}
+        <div className="mb-8">
+          <WeeklyMealPlanner 
+            savedMeals={savedMeals.map(m => ({
+              ...m,
+              cook_time: m.cook_time ?? null
+            }))}
+            inventoryItems={items.map(item => ({ name: item.name }))}
+          />
+        </div>
+
         {/* AI Scanner, Meal Suggestions, Shopping List & Nutrition */}
         <div className="grid lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
           <VoiceAddFood />
@@ -143,7 +156,8 @@ export default function Inventory() {
             onSavedMealsChange={(meals) => setSavedMeals(meals.map(m => ({ 
               id: m.id, 
               name: m.name, 
-              ingredients: m.ingredients 
+              ingredients: m.ingredients,
+              cook_time: m.cook_time
             })))}
           />
           <ShoppingList 
