@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Bell, Mail, Clock, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Bell, Mail, Clock, Save, Loader2, Apple, Flame, Beef, Wheat, Droplet } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import {
   Select,
@@ -26,6 +27,13 @@ interface NotificationPreferences {
   days_before_expiry: number;
 }
 
+interface NutritionGoals {
+  daily_calories: number;
+  daily_protein: number;
+  daily_carbs: number;
+  daily_fat: number;
+}
+
 const defaultPreferences: NotificationPreferences = {
   email_enabled: true,
   email_frequency: 'daily',
@@ -34,46 +42,80 @@ const defaultPreferences: NotificationPreferences = {
   days_before_expiry: 3,
 };
 
+const defaultNutritionGoals: NutritionGoals = {
+  daily_calories: 2000,
+  daily_protein: 50,
+  daily_carbs: 250,
+  daily_fat: 65,
+};
+
 export default function Settings() {
   const { user } = useAuth();
   const [preferences, setPreferences] = useState<NotificationPreferences>(defaultPreferences);
+  const [nutritionGoals, setNutritionGoals] = useState<NutritionGoals>(defaultNutritionGoals);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [originalPreferences, setOriginalPreferences] = useState<NotificationPreferences>(defaultPreferences);
+  const [originalNutritionGoals, setOriginalNutritionGoals] = useState<NutritionGoals>(defaultNutritionGoals);
 
   useEffect(() => {
     if (!user) return;
-    fetchPreferences();
+    fetchData();
   }, [user]);
 
-  const fetchPreferences = async () => {
+  const fetchData = async () => {
     try {
-      const { data, error } = await supabase
-        .from('notification_preferences')
-        .select('*')
-        .eq('user_id', user!.id)
-        .maybeSingle();
+      const [prefsRes, goalsRes] = await Promise.all([
+        supabase
+          .from('notification_preferences')
+          .select('*')
+          .eq('user_id', user!.id)
+          .maybeSingle(),
+        supabase
+          .from('nutrition_goals')
+          .select('*')
+          .eq('user_id', user!.id)
+          .maybeSingle()
+      ]);
 
-      if (error) throw error;
+      if (prefsRes.error) throw prefsRes.error;
+      if (goalsRes.error) throw goalsRes.error;
 
-      if (data) {
+      if (prefsRes.data) {
         const prefs = {
-          email_enabled: data.email_enabled,
-          email_frequency: data.email_frequency as NotificationPreferences['email_frequency'],
-          expiration_alerts: data.expiration_alerts,
-          meal_reminders: data.meal_reminders,
-          days_before_expiry: data.days_before_expiry,
+          email_enabled: prefsRes.data.email_enabled,
+          email_frequency: prefsRes.data.email_frequency as NotificationPreferences['email_frequency'],
+          expiration_alerts: prefsRes.data.expiration_alerts,
+          meal_reminders: prefsRes.data.meal_reminders,
+          days_before_expiry: prefsRes.data.days_before_expiry,
         };
         setPreferences(prefs);
         setOriginalPreferences(prefs);
       }
+
+      if (goalsRes.data) {
+        const goals = {
+          daily_calories: goalsRes.data.daily_calories,
+          daily_protein: Number(goalsRes.data.daily_protein),
+          daily_carbs: Number(goalsRes.data.daily_carbs),
+          daily_fat: Number(goalsRes.data.daily_fat),
+        };
+        setNutritionGoals(goals);
+        setOriginalNutritionGoals(goals);
+      }
     } catch (err) {
-      console.error('Error fetching preferences:', err);
-      toast.error('Failed to load preferences');
+      console.error('Error fetching settings:', err);
+      toast.error('Failed to load settings');
     } finally {
       setLoading(false);
     }
+  };
+
+  const checkForChanges = (newPrefs: NotificationPreferences, newGoals: NutritionGoals) => {
+    const prefsChanged = JSON.stringify(newPrefs) !== JSON.stringify(originalPreferences);
+    const goalsChanged = JSON.stringify(newGoals) !== JSON.stringify(originalNutritionGoals);
+    setHasChanges(prefsChanged || goalsChanged);
   };
 
   const updatePreference = <K extends keyof NotificationPreferences>(
@@ -82,29 +124,50 @@ export default function Settings() {
   ) => {
     const newPrefs = { ...preferences, [key]: value };
     setPreferences(newPrefs);
-    setHasChanges(JSON.stringify(newPrefs) !== JSON.stringify(originalPreferences));
+    checkForChanges(newPrefs, nutritionGoals);
   };
 
-  const savePreferences = async () => {
+  const updateNutritionGoal = <K extends keyof NutritionGoals>(
+    key: K,
+    value: NutritionGoals[K]
+  ) => {
+    const newGoals = { ...nutritionGoals, [key]: value };
+    setNutritionGoals(newGoals);
+    checkForChanges(preferences, newGoals);
+  };
+
+  const saveSettings = async () => {
     if (!user) return;
 
     setSaving(true);
     try {
-      const { error } = await supabase
+      // Save notification preferences
+      const { error: prefsError } = await supabase
         .from('notification_preferences')
         .upsert({
           user_id: user.id,
           ...preferences,
         }, { onConflict: 'user_id' });
 
-      if (error) throw error;
+      if (prefsError) throw prefsError;
+
+      // Save nutrition goals
+      const { error: goalsError } = await supabase
+        .from('nutrition_goals')
+        .upsert({
+          user_id: user.id,
+          ...nutritionGoals,
+        }, { onConflict: 'user_id' });
+
+      if (goalsError) throw goalsError;
 
       setOriginalPreferences(preferences);
+      setOriginalNutritionGoals(nutritionGoals);
       setHasChanges(false);
-      toast.success('Preferences saved!');
+      toast.success('Settings saved!');
     } catch (err) {
-      console.error('Error saving preferences:', err);
-      toast.error('Failed to save preferences');
+      console.error('Error saving settings:', err);
+      toast.error('Failed to save settings');
     } finally {
       setSaving(false);
     }
@@ -117,7 +180,7 @@ export default function Settings() {
         <main className="container px-4 py-16 text-center">
           <Bell className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
           <h1 className="text-2xl font-bold text-foreground mb-2">Sign in to access settings</h1>
-          <p className="text-muted-foreground mb-6">Manage your notification preferences</p>
+          <p className="text-muted-foreground mb-6">Manage your preferences</p>
           <Link to="/auth">
             <Button variant="hero">Sign In</Button>
           </Link>
@@ -142,10 +205,10 @@ export default function Settings() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-            <p className="text-muted-foreground">Manage your notification preferences</p>
+            <p className="text-muted-foreground">Manage your preferences and goals</p>
           </div>
           {hasChanges && (
-            <Button onClick={savePreferences} disabled={saving} className="gap-2">
+            <Button onClick={saveSettings} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Save Changes
             </Button>
@@ -160,6 +223,101 @@ export default function Settings() {
           </Card>
         ) : (
           <div className="space-y-6">
+            {/* Nutrition Goals */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Apple className="h-5 w-5 text-primary" />
+                  Daily Nutrition Goals
+                </CardTitle>
+                <CardDescription>
+                  Set your daily targets for calories and macronutrients
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-orange-500/10">
+                      <Flame className="h-4 w-4 text-orange-500" />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="calories">Daily Calories (kcal)</Label>
+                    </div>
+                    <Input
+                      id="calories"
+                      type="number"
+                      value={nutritionGoals.daily_calories}
+                      onChange={(e) => updateNutritionGoal('daily_calories', parseInt(e.target.value) || 0)}
+                      className="w-24 text-right"
+                      min={500}
+                      max={10000}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-blue-500/10">
+                      <Beef className="h-4 w-4 text-blue-500" />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="protein">Protein (g)</Label>
+                    </div>
+                    <Input
+                      id="protein"
+                      type="number"
+                      value={nutritionGoals.daily_protein}
+                      onChange={(e) => updateNutritionGoal('daily_protein', parseInt(e.target.value) || 0)}
+                      className="w-24 text-right"
+                      min={0}
+                      max={500}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-amber-500/10">
+                      <Wheat className="h-4 w-4 text-amber-500" />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="carbs">Carbohydrates (g)</Label>
+                    </div>
+                    <Input
+                      id="carbs"
+                      type="number"
+                      value={nutritionGoals.daily_carbs}
+                      onChange={(e) => updateNutritionGoal('daily_carbs', parseInt(e.target.value) || 0)}
+                      className="w-24 text-right"
+                      min={0}
+                      max={1000}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-purple-500/10">
+                      <Droplet className="h-4 w-4 text-purple-500" />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="fat">Fat (g)</Label>
+                    </div>
+                    <Input
+                      id="fat"
+                      type="number"
+                      value={nutritionGoals.daily_fat}
+                      onChange={(e) => updateNutritionGoal('daily_fat', parseInt(e.target.value) || 0)}
+                      className="w-24 text-right"
+                      min={0}
+                      max={500}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-border/50">
+                  <p className="text-xs text-muted-foreground">
+                    Recommended daily values: 2000 kcal, 50g protein, 250g carbs, 65g fat. 
+                    Adjust based on your personal health goals and activity level.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Email Notifications */}
             <Card>
               <CardHeader>
@@ -296,7 +454,7 @@ export default function Settings() {
             {/* Save button at bottom for mobile */}
             {hasChanges && (
               <Button 
-                onClick={savePreferences} 
+                onClick={saveSettings} 
                 disabled={saving} 
                 className="w-full gap-2"
                 size="lg"
