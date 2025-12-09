@@ -36,6 +36,10 @@ interface SavedMeal {
   name: string;
   ingredients: string[];
   cook_time?: string | null;
+  calories?: number | null;
+  protein?: number | null;
+  carbs?: number | null;
+  fat?: number | null;
 }
 
 export default function Inventory() {
@@ -157,7 +161,11 @@ export default function Inventory() {
               id: m.id, 
               name: m.name, 
               ingredients: m.ingredients,
-              cook_time: m.cook_time
+              cook_time: m.cook_time,
+              calories: m.calories,
+              protein: m.protein,
+              carbs: m.carbs,
+              fat: m.fat
             })))}
           />
           <ShoppingList 

@@ -470,30 +470,42 @@ export type Database = {
       }
       saved_meals: {
         Row: {
+          calories: number | null
+          carbs: number | null
           cook_time: string | null
           created_at: string
           description: string | null
+          fat: number | null
           id: string
           ingredients: string[]
           name: string
+          protein: number | null
           user_id: string
         }
         Insert: {
+          calories?: number | null
+          carbs?: number | null
           cook_time?: string | null
           created_at?: string
           description?: string | null
+          fat?: number | null
           id?: string
           ingredients?: string[]
           name: string
+          protein?: number | null
           user_id: string
         }
         Update: {
+          calories?: number | null
+          carbs?: number | null
           cook_time?: string | null
           created_at?: string
           description?: string | null
+          fat?: number | null
           id?: string
           ingredients?: string[]
           name?: string
+          protein?: number | null
           user_id?: string
         }
         Relationships: []
