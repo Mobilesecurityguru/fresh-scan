@@ -18,6 +18,7 @@ import { ScanGroceries } from '@/components/ScanGroceries';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ReceiptScanner } from '@/components/ReceiptScanner';
 import { MealSuggestions } from '@/components/MealSuggestions';
+import { RecipeImport } from '@/components/RecipeImport';
 import { ShoppingList } from '@/components/ShoppingList';
 import { NutritionTracker } from '@/components/NutritionTracker';
 import { NutritionReports } from '@/components/NutritionReports';
@@ -151,6 +152,7 @@ export default function Inventory() {
             }))}
           />
           <NutritionReports />
+          <RecipeImport />
           <SavingsStats 
             items={items.map(item => ({
               id: item.id,
