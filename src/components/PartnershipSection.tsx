@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Handshake
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const partnerBenefits = [
   {
@@ -107,10 +108,12 @@ export function PartnershipSection() {
         </div>
 
         <div className="text-center">
-          <Button variant="hero" size="lg">
-            Become a Partner
-            <ArrowRight className="w-4 h-4" />
-          </Button>
+          <Link to="/partners">
+            <Button variant="hero" size="lg">
+              Become a Partner
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
         </div>
       </div>
     </section>
