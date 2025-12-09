@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.lookup-barcode]
 verify_jwt = false
+
+[functions.scan-receipt]
+verify_jwt = false

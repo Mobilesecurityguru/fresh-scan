@@ -16,6 +16,7 @@ import { AddFoodDialog } from '@/components/AddFoodDialog';
 import { FoodItemCard } from '@/components/FoodItemCard';
 import { ScanGroceries } from '@/components/ScanGroceries';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
+import { ReceiptScanner } from '@/components/ReceiptScanner';
 import { MealSuggestions } from '@/components/MealSuggestions';
 import { ShoppingList } from '@/components/ShoppingList';
 import { NutritionTracker } from '@/components/NutritionTracker';
@@ -115,6 +116,7 @@ export default function Inventory() {
         <div className="grid lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
           <ScanGroceries />
           <BarcodeScanner onItemAdded={() => window.location.reload()} />
+          <ReceiptScanner onItemsAdded={() => window.location.reload()} />
           <MealSuggestions 
             expiringItems={items
               .filter(item => {
