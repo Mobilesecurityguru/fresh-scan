@@ -17,11 +17,12 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical, Copy, Clipboard } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical, Copy, Clipboard, Bell } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { format, addDays, startOfWeek, isSameDay } from 'date-fns';
+import { MealReminderDialog } from './MealReminderDialog';
 
 interface SavedMeal {
   id: string;
@@ -62,6 +63,7 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
   const [draggedMeal, setDraggedMeal] = useState<MealPlan | null>(null);
   const [dropTarget, setDropTarget] = useState<{ date: string; mealType: string } | null>(null);
   const [copiedMeal, setCopiedMeal] = useState<{ saved_meal_id: string | null; custom_meal_name: string | null; name: string } | null>(null);
+  const [reminderMeal, setReminderMeal] = useState<MealPlan | null>(null);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -439,6 +441,16 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                                   <Copy className="h-3 w-3" />
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReminderMeal(meal);
+                                  }}
+                                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-opacity flex-shrink-0 p-0.5"
+                                  title="Set reminder"
+                                >
+                                  <Bell className="h-3 w-3" />
+                                </button>
+                                <button
                                   onClick={() => removeMealFromPlan(meal.id)}
                                   className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity flex-shrink-0 p-0.5"
                                   title="Remove meal"
@@ -585,6 +597,18 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
           </div>
         )}
       </CardContent>
+
+      {/* Meal Reminder Dialog */}
+      {reminderMeal && (
+        <MealReminderDialog
+          open={!!reminderMeal}
+          onOpenChange={(open) => !open && setReminderMeal(null)}
+          mealPlanId={reminderMeal.id}
+          mealName={reminderMeal.saved_meals?.name || reminderMeal.custom_meal_name || 'Meal'}
+          mealDate={reminderMeal.date}
+          mealType={reminderMeal.meal_type}
+        />
+      )}
     </Card>
   );
 }
