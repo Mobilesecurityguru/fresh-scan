@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 
 interface EditNutritionDialogProps {
   open: boolean;
@@ -39,6 +39,7 @@ export function EditNutritionDialog({
   const [carbs, setCarbs] = useState(initialValues.carbs?.toString() || '');
   const [fat, setFat] = useState(initialValues.fat?.toString() || '');
   const [saving, setSaving] = useState(false);
+  const [estimating, setEstimating] = useState(false);
 
   useEffect(() => {
     setCalories(initialValues.calories?.toString() || '');
@@ -46,6 +47,30 @@ export function EditNutritionDialog({
     setCarbs(initialValues.carbs?.toString() || '');
     setFat(initialValues.fat?.toString() || '');
   }, [initialValues, open]);
+
+  const handleEstimate = async () => {
+    setEstimating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('estimate-nutrition', {
+        body: { foodName: mealName, quantity: 1, unit: 'serving' },
+      });
+
+      if (error) throw error;
+
+      if (data?.nutrition) {
+        setCalories(data.nutrition.calories?.toString() || '');
+        setProtein(data.nutrition.protein?.toString() || '');
+        setCarbs(data.nutrition.carbs?.toString() || '');
+        setFat(data.nutrition.fat?.toString() || '');
+        toast.success('Nutrition data estimated');
+      }
+    } catch (err) {
+      console.error('Error estimating nutrition:', err);
+      toast.error('Failed to estimate nutrition');
+    } finally {
+      setEstimating(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -80,6 +105,19 @@ export function EditNutritionDialog({
           <DialogTitle>Edit Nutrition for {mealName}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
+          <Button
+            variant="outline"
+            onClick={handleEstimate}
+            disabled={estimating}
+            className="w-full"
+          >
+            {estimating ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4 mr-2" />
+            )}
+            Estimate with AI
+          </Button>
           <div className="grid gap-2">
             <Label htmlFor="calories">Calories</Label>
             <Input
