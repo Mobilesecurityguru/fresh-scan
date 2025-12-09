@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Leaf, Settings, LogOut, User } from 'lucide-react';
+import { Leaf, Settings, LogOut, User, Package } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +37,13 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
+          {user && (
+            <Link to="/inventory">
+              <Button variant="ghost" size="icon">
+                <Package className="w-5 h-5" />
+              </Button>
+            </Link>
+          )}
           {user && <NotificationsDropdown />}
           
           {user ? (
