@@ -17,12 +17,13 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical, Copy, Clipboard, Bell } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical, Copy, Clipboard, Bell, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { format, addDays, startOfWeek, isSameDay } from 'date-fns';
 import { MealReminderDialog } from './MealReminderDialog';
+import { EditNutritionDialog } from './EditNutritionDialog';
 
 interface SavedMeal {
   id: string;
@@ -68,6 +69,7 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
   const [dropTarget, setDropTarget] = useState<{ date: string; mealType: string } | null>(null);
   const [copiedMeal, setCopiedMeal] = useState<{ saved_meal_id: string | null; custom_meal_name: string | null; name: string } | null>(null);
   const [reminderMeal, setReminderMeal] = useState<MealPlan | null>(null);
+  const [editNutritionMeal, setEditNutritionMeal] = useState<MealPlan | null>(null);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -444,6 +446,18 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                                 >
                                   <Copy className="h-3 w-3" />
                                 </button>
+                                {meal.saved_meals && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditNutritionMeal(meal);
+                                    }}
+                                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-opacity flex-shrink-0 p-0.5"
+                                    title="Edit nutrition"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                )}
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -657,6 +671,23 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
           mealName={reminderMeal.saved_meals?.name || reminderMeal.custom_meal_name || 'Meal'}
           mealDate={reminderMeal.date}
           mealType={reminderMeal.meal_type}
+        />
+      )}
+
+      {/* Edit Nutrition Dialog */}
+      {editNutritionMeal && editNutritionMeal.saved_meals && (
+        <EditNutritionDialog
+          open={!!editNutritionMeal}
+          onOpenChange={(open) => !open && setEditNutritionMeal(null)}
+          mealId={editNutritionMeal.saved_meals.id}
+          mealName={editNutritionMeal.saved_meals.name}
+          initialValues={{
+            calories: editNutritionMeal.saved_meals.calories ?? null,
+            protein: editNutritionMeal.saved_meals.protein ?? null,
+            carbs: editNutritionMeal.saved_meals.carbs ?? null,
+            fat: editNutritionMeal.saved_meals.fat ?? null,
+          }}
+          onSuccess={fetchMealPlans}
         />
       )}
     </Card>
