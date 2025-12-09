@@ -21,7 +21,10 @@ export function FoodCard({ food, onRemove }: FoodCardProps) {
   const progressVariant = status === 'fresh' ? 'fresh' : status === 'expiring-soon' ? 'warning' : 'danger';
 
   return (
-    <Card variant={cardVariant} className="group relative overflow-hidden">
+    <Card 
+      variant={cardVariant} 
+      className="group relative overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-primary/5"
+    >
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <div className="text-4xl">{food.emoji}</div>

@@ -18,7 +18,7 @@ export function MealCard({ meal }: MealCardProps) {
   const config = urgencyConfig[meal.urgency];
 
   return (
-    <Card variant="glass" className="group hover:scale-[1.02] transition-transform">
+    <Card variant="glass" className="group transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-primary/5">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1">
