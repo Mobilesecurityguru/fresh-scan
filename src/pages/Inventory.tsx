@@ -23,6 +23,7 @@ import { ShoppingList } from '@/components/ShoppingList';
 import { NutritionTracker } from '@/components/NutritionTracker';
 import { NutritionReports } from '@/components/NutritionReports';
 import { SavingsStats } from '@/components/SavingsStats';
+import { VoiceAddFood } from '@/components/VoiceAddFood';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -122,6 +123,7 @@ export default function Inventory() {
 
         {/* AI Scanner, Meal Suggestions, Shopping List & Nutrition */}
         <div className="grid lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
+          <VoiceAddFood />
           <ScanGroceries />
           <BarcodeScanner onItemAdded={() => window.location.reload()} />
           <ReceiptScanner onItemsAdded={() => window.location.reload()} />
