@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, DragEvent } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2 } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -59,6 +59,8 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
   const [selectedMealId, setSelectedMealId] = useState<string>('');
   const [customMealName, setCustomMealName] = useState('');
   const [generatingList, setGeneratingList] = useState(false);
+  const [draggedMeal, setDraggedMeal] = useState<MealPlan | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ date: string; mealType: string } | null>(null);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -126,12 +128,64 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
     }
   };
 
+  const moveMeal = async (mealId: string, newDate: string, newMealType: string) => {
+    try {
+      const { error } = await supabase
+        .from('meal_plans')
+        .update({ date: newDate, meal_type: newMealType })
+        .eq('id', mealId);
+
+      if (error) throw error;
+      
+      toast.success('Meal moved');
+      fetchMealPlans();
+    } catch (err) {
+      console.error('Error moving meal:', err);
+      toast.error('Failed to move meal');
+    }
+  };
+
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, meal: MealPlan) => {
+    setDraggedMeal(meal);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', meal.id);
+    // Add a slight delay to show the dragging state
+    setTimeout(() => {
+      (e.target as HTMLElement).style.opacity = '0.5';
+    }, 0);
+  };
+
+  const handleDragEnd = (e: DragEvent<HTMLDivElement>) => {
+    (e.target as HTMLElement).style.opacity = '1';
+    setDraggedMeal(null);
+    setDropTarget(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, date: string, mealType: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDropTarget({ date, mealType });
+  };
+
+  const handleDragLeave = () => {
+    setDropTarget(null);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>, date: string, mealType: string) => {
+    e.preventDefault();
+    setDropTarget(null);
+    
+    if (draggedMeal && (draggedMeal.date !== date || draggedMeal.meal_type !== mealType)) {
+      moveMeal(draggedMeal.id, date, mealType);
+    }
+    setDraggedMeal(null);
+  };
+
   const generateShoppingList = async () => {
     if (!user) return;
 
     setGeneratingList(true);
     try {
-      // Get all ingredients from planned meals for this week
       const plannedMealsWithRecipes = mealPlans.filter(p => p.saved_meal_id && p.saved_meals);
       
       if (plannedMealsWithRecipes.length === 0) {
@@ -147,17 +201,14 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
         }))
       );
 
-      // Get inventory item names for comparison
       const inventoryNames = inventoryItems.map(item => item.name.toLowerCase().trim());
 
-      // Filter out ingredients already in inventory
       const missingIngredients = allIngredients.filter(
         ({ ingredient }) => !inventoryNames.some(inv => 
           inv.includes(ingredient) || ingredient.includes(inv)
         )
       );
 
-      // Deduplicate
       const uniqueIngredients = missingIngredients.reduce((acc, { ingredient, meal }) => {
         const existing = acc.find(i => i.ingredient === ingredient);
         if (!existing) {
@@ -174,7 +225,6 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
         return;
       }
 
-      // Insert into shopping list
       const { error } = await supabase.from('shopping_list').insert(
         uniqueIngredients.map(({ ingredient, meals }) => ({
           user_id: user.id,
@@ -208,6 +258,10 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
       case 'snack': return '🍿';
       default: return '🍽️';
     }
+  };
+
+  const isDropTargetActive = (date: string, mealType: string) => {
+    return dropTarget?.date === date && dropTarget?.mealType === mealType;
   };
 
   return (
@@ -294,24 +348,40 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                     <span className="hidden sm:inline">{mealType}</span>
                   </div>
                   {weekDays.map((day) => {
+                    const dateStr = format(day, 'yyyy-MM-dd');
                     const meals = getMealsForDayAndType(day, mealType);
+                    const isActive = isDropTargetActive(dateStr, mealType);
+                    
                     return (
                       <div
                         key={`${day.toISOString()}-${mealType}`}
-                        className="p-1 min-h-[60px] rounded-lg bg-muted/30 border border-border/30 hover:border-border/50 transition-colors"
+                        className={`p-1 min-h-[60px] rounded-lg border transition-all duration-200 ${
+                          isActive
+                            ? 'bg-primary/20 border-primary border-dashed scale-[1.02]'
+                            : 'bg-muted/30 border-border/30 hover:border-border/50'
+                        }`}
+                        onDragOver={(e) => handleDragOver(e, dateStr, mealType)}
+                        onDragLeave={handleDragLeave}
+                        onDrop={(e) => handleDrop(e, dateStr, mealType)}
                       >
                         <div className="space-y-1">
                           {meals.map((meal) => (
                             <div
                               key={meal.id}
-                              className="group relative p-1.5 rounded bg-card text-xs flex items-center justify-between gap-1"
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, meal)}
+                              onDragEnd={handleDragEnd}
+                              className={`group relative p-1.5 rounded bg-card text-xs flex items-center gap-1 cursor-grab active:cursor-grabbing transition-all duration-200 ${
+                                draggedMeal?.id === meal.id ? 'opacity-50 scale-95' : 'hover:shadow-md'
+                              }`}
                             >
-                              <span className="truncate font-medium">
+                              <GripVertical className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />
+                              <span className="truncate font-medium flex-1">
                                 {meal.saved_meals?.name || meal.custom_meal_name}
                               </span>
                               <button
                                 onClick={() => removeMealFromPlan(meal.id)}
-                                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity"
+                                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity flex-shrink-0"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -428,6 +498,9 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
               <Badge variant="outline">
                 {mealPlans.filter(p => p.saved_meal_id).length} from recipes
               </Badge>
+              <span className="text-xs text-muted-foreground ml-2">
+                💡 Drag meals to move them
+              </span>
             </div>
           </div>
         )}
