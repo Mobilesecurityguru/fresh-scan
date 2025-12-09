@@ -14,6 +14,7 @@ import {
 import { Header } from '@/components/Header';
 import { AddFoodDialog } from '@/components/AddFoodDialog';
 import { FoodItemCard } from '@/components/FoodItemCard';
+import { ScanGroceries } from '@/components/ScanGroceries';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -92,7 +93,14 @@ export default function Inventory() {
             <h1 className="text-3xl font-bold text-foreground">Food Inventory</h1>
             <p className="text-muted-foreground">Track your groceries and reduce waste</p>
           </div>
-          <AddFoodDialog />
+          <div className="flex gap-2">
+            <AddFoodDialog />
+          </div>
+        </div>
+
+        {/* AI Scanner */}
+        <div className="mb-8">
+          <ScanGroceries />
         </div>
 
         {/* Stats Cards */}
