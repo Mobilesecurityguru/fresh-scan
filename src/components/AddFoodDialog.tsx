@@ -53,11 +53,20 @@ const categories = [
   'Other',
 ];
 
+const storageLocations = [
+  { value: 'fridge', label: 'Fridge', icon: '🧊' },
+  { value: 'freezer', label: 'Freezer', icon: '❄️' },
+  { value: 'pantry', label: 'Pantry', icon: '🗄️' },
+  { value: 'counter', label: 'Counter', icon: '🍎' },
+  { value: 'cabinet', label: 'Cabinet', icon: '🚪' },
+];
+
 const units = ['item', 'lb', 'oz', 'kg', 'g', 'liter', 'ml', 'cup', 'pack', 'dozen'];
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
   category: z.string().optional(),
+  storage_location: z.string().default('pantry'),
   quantity: z.coerce.number().min(1).default(1),
   unit: z.string().default('item'),
   price: z.coerce.number().min(0).optional(),
@@ -81,6 +90,7 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
     defaultValues: {
       name: '',
       category: undefined,
+      storage_location: 'pantry',
       quantity: 1,
       unit: 'item',
       price: undefined,
@@ -92,6 +102,7 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
     const { error } = await addItem({
       name: data.name,
       category: data.category,
+      storage_location: data.storage_location,
       quantity: data.quantity,
       unit: data.unit,
       price: data.price,
@@ -157,6 +168,34 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
                         {categories.map((cat) => (
                           <SelectItem key={cat} value={cat}>
                             {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="storage_location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Storage</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {storageLocations.map((loc) => (
+                          <SelectItem key={loc.value} value={loc.value}>
+                            <span className="flex items-center gap-2">
+                              <span>{loc.icon}</span>
+                              <span>{loc.label}</span>
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>

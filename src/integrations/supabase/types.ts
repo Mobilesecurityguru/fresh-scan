@@ -34,6 +34,7 @@ export type Database = {
           purchase_date: string | null
           quantity: number | null
           serving_size: string | null
+          storage_location: string | null
           unit: string | null
           updated_at: string
           user_id: string
@@ -57,6 +58,7 @@ export type Database = {
           purchase_date?: string | null
           quantity?: number | null
           serving_size?: string | null
+          storage_location?: string | null
           unit?: string | null
           updated_at?: string
           user_id: string
@@ -80,6 +82,7 @@ export type Database = {
           purchase_date?: string | null
           quantity?: number | null
           serving_size?: string | null
+          storage_location?: string | null
           unit?: string | null
           updated_at?: string
           user_id?: string

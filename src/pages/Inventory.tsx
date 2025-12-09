@@ -41,10 +41,12 @@ export default function Inventory() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [storageFilter, setStorageFilter] = useState<string>('all');
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
 
-  // Get unique categories from items
+  // Get unique categories and storage locations from items
   const categories = [...new Set(items.map((i) => i.category).filter(Boolean))];
+  const storageLocations = [...new Set(items.map((i) => i.storage_location).filter(Boolean))];
 
   // Filter items
   const filteredItems = items.filter((item) => {
@@ -55,6 +57,11 @@ export default function Inventory() {
 
     // Category filter
     if (categoryFilter !== 'all' && item.category !== categoryFilter) {
+      return false;
+    }
+
+    // Storage location filter
+    if (storageFilter !== 'all' && item.storage_location !== storageFilter) {
       return false;
     }
 
@@ -258,11 +265,31 @@ export default function Inventory() {
                 </SelectContent>
               </Select>
             )}
+
+            {storageLocations.length > 0 && (
+              <Select value={storageFilter} onValueChange={setStorageFilter}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Storage" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Locations</SelectItem>
+                  {storageLocations.map((loc) => (
+                    <SelectItem key={loc} value={loc!}>
+                      {loc === 'fridge' ? '🧊 Fridge' : 
+                       loc === 'freezer' ? '❄️ Freezer' : 
+                       loc === 'pantry' ? '🗄️ Pantry' : 
+                       loc === 'counter' ? '🍎 Counter' : 
+                       loc === 'cabinet' ? '🚪 Cabinet' : loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
 
         {/* Active Filters */}
-        {(filter !== 'all' || categoryFilter !== 'all' || search) && (
+        {(filter !== 'all' || categoryFilter !== 'all' || storageFilter !== 'all' || search) && (
           <div className="flex items-center gap-2 mb-4 flex-wrap">
             <span className="text-sm text-muted-foreground">Filters:</span>
             {search && (
@@ -292,6 +319,17 @@ export default function Inventory() {
                 </button>
               </Badge>
             )}
+            {storageFilter !== 'all' && (
+              <Badge variant="secondary" className="gap-1">
+                {storageFilter}
+                <button
+                  onClick={() => setStorageFilter('all')}
+                  className="ml-1 hover:text-destructive"
+                >
+                  ×
+                </button>
+              </Badge>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -300,6 +338,7 @@ export default function Inventory() {
                 setSearch('');
                 setFilter('all');
                 setCategoryFilter('all');
+                setStorageFilter('all');
               }}
             >
               Clear all

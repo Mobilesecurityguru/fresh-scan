@@ -31,6 +31,14 @@ const categoryEmojis: Record<string, string> = {
   Other: '📦',
 };
 
+const storageLabels: Record<string, { label: string; icon: string }> = {
+  fridge: { label: 'Fridge', icon: '🧊' },
+  freezer: { label: 'Freezer', icon: '❄️' },
+  pantry: { label: 'Pantry', icon: '🗄️' },
+  counter: { label: 'Counter', icon: '🍎' },
+  cabinet: { label: 'Cabinet', icon: '🚪' },
+};
+
 export function FoodItemCard({ item }: FoodItemCardProps) {
   const { markAsConsumed, deleteItem, getFreshnessStatus } = useFoodInventory();
   const freshness = getFreshnessStatus(item.expiration_date);
@@ -67,6 +75,12 @@ export function FoodItemCard({ item }: FoodItemCardProps) {
                 {item.category && (
                   <Badge variant="secondary" className="text-xs">
                     {item.category}
+                  </Badge>
+                )}
+                {item.storage_location && storageLabels[item.storage_location] && (
+                  <Badge variant="outline" className="text-xs gap-1">
+                    <span>{storageLabels[item.storage_location].icon}</span>
+                    {storageLabels[item.storage_location].label}
                   </Badge>
                 )}
               </div>
