@@ -36,9 +36,10 @@ interface ExpiringItem {
 
 interface MealSuggestionsProps {
   expiringItems: ExpiringItem[];
+  onSavedMealsChange?: (meals: SavedMeal[]) => void;
 }
 
-export function MealSuggestions({ expiringItems }: MealSuggestionsProps) {
+export function MealSuggestions({ expiringItems, onSavedMealsChange }: MealSuggestionsProps) {
   const { user } = useAuth();
   const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
@@ -60,6 +61,7 @@ export function MealSuggestions({ expiringItems }: MealSuggestionsProps) {
         console.error('Error fetching saved meals:', error);
       } else {
         setSavedMeals(data || []);
+        onSavedMealsChange?.(data || []);
       }
     };
 

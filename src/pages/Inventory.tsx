@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Package, AlertTriangle, Clock, Leaf, Search, Filter, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,18 @@ import { AddFoodDialog } from '@/components/AddFoodDialog';
 import { FoodItemCard } from '@/components/FoodItemCard';
 import { ScanGroceries } from '@/components/ScanGroceries';
 import { MealSuggestions } from '@/components/MealSuggestions';
+import { ShoppingList } from '@/components/ShoppingList';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 
 type FilterType = 'all' | 'expiring' | 'fresh' | 'expired';
+
+interface SavedMeal {
+  id: string;
+  name: string;
+  ingredients: string[];
+}
 
 export default function Inventory() {
   const { user } = useAuth();
@@ -28,6 +35,7 @@ export default function Inventory() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
 
   // Get unique categories from items
   const categories = [...new Set(items.map((i) => i.category).filter(Boolean))];
@@ -99,8 +107,8 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* AI Scanner & Meal Suggestions */}
-        <div className="grid lg:grid-cols-2 gap-6 mb-8">
+        {/* AI Scanner, Meal Suggestions & Shopping List */}
+        <div className="grid lg:grid-cols-3 gap-6 mb-8">
           <ScanGroceries />
           <MealSuggestions 
             expiringItems={items
@@ -115,6 +123,15 @@ export default function Inventory() {
                 quantity: item.quantity || 1,
                 unit: item.unit || 'item'
               }))}
+            onSavedMealsChange={(meals) => setSavedMeals(meals.map(m => ({ 
+              id: m.id, 
+              name: m.name, 
+              ingredients: m.ingredients 
+            })))}
+          />
+          <ShoppingList 
+            savedMeals={savedMeals}
+            inventoryItems={items.map(item => ({ name: item.name }))}
           />
         </div>
 
