@@ -15,7 +15,6 @@ interface FoodItem {
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -35,7 +34,6 @@ serve(async (req) => {
 
     console.log('Checking for expiring items...');
     console.log('Today:', today.toISOString().split('T')[0]);
-    console.log('3 days from now:', threeDaysFromNow.toISOString().split('T')[0]);
 
     // Get all non-consumed items expiring within 3 days
     const { data: expiringItems, error: fetchError } = await supabase
@@ -55,7 +53,8 @@ serve(async (req) => {
     if (!expiringItems || expiringItems.length === 0) {
       return new Response(JSON.stringify({ 
         message: 'No expiring items found',
-        notificationsCreated: 0 
+        notificationsCreated: 0,
+        emailsSent: 0
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -78,9 +77,11 @@ serve(async (req) => {
       metadata: Record<string, unknown>;
     }> = [];
 
+    let emailsSent = 0;
+
     // Create notifications for each user
     for (const [userId, items] of Object.entries(itemsByUser)) {
-      // Check for existing notifications today to avoid duplicates
+      // Check for existing notifications today
       const todayStart = new Date(today);
       todayStart.setHours(0, 0, 0, 0);
       
@@ -95,7 +96,6 @@ serve(async (req) => {
         existingNotifications?.flatMap(n => (n.metadata as { item_ids?: string[] })?.item_ids || []) || []
       );
 
-      // Filter out items that already have notifications
       const newItems = items.filter(item => !existingItemIds.has(item.id));
       
       if (newItems.length === 0) continue;
@@ -112,7 +112,7 @@ serve(async (req) => {
         item.expiration_date !== oneDayFromNow.toISOString().split('T')[0]
       );
 
-      // Create urgent notification for items expiring today
+      // Create in-app notifications
       if (expiringToday.length > 0) {
         const itemNames = expiringToday.map(i => i.name).slice(0, 3).join(', ');
         const moreCount = expiringToday.length > 3 ? ` and ${expiringToday.length - 3} more` : '';
@@ -130,7 +130,6 @@ serve(async (req) => {
         });
       }
 
-      // Create notification for items expiring tomorrow
       if (expiringTomorrow.length > 0) {
         const itemNames = expiringTomorrow.map(i => i.name).slice(0, 3).join(', ');
         const moreCount = expiringTomorrow.length > 3 ? ` and ${expiringTomorrow.length - 3} more` : '';
@@ -148,7 +147,6 @@ serve(async (req) => {
         });
       }
 
-      // Create notification for items expiring in 2-3 days
       if (expiringSoon.length > 0) {
         const itemNames = expiringSoon.map(i => i.name).slice(0, 3).join(', ');
         const moreCount = expiringSoon.length > 3 ? ` and ${expiringSoon.length - 3} more` : '';
@@ -157,18 +155,52 @@ serve(async (req) => {
           user_id: userId,
           type: 'expiration_warning',
           title: 'Items expiring soon',
-          message: `${itemNames}${moreCount} will expire in the next few days. Consider using them this week.`,
+          message: `${itemNames}${moreCount} will expire in the next few days.`,
           metadata: {
             item_ids: expiringSoon.map(i => i.id),
             urgency: 'low',
           },
         });
       }
+
+      // Send email notification for all expiring items
+      const emailItems = newItems.map(item => {
+        const expDate = new Date(item.expiration_date);
+        const daysUntil = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        return {
+          name: item.name,
+          expiresIn: daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`
+        };
+      });
+
+      try {
+        const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-notification-email`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${supabaseServiceKey}`,
+          },
+          body: JSON.stringify({
+            userId,
+            type: 'expiration',
+            items: emailItems
+          }),
+        });
+
+        if (emailResponse.ok) {
+          emailsSent++;
+          console.log(`Email sent to user ${userId}`);
+        } else {
+          const errorText = await emailResponse.text();
+          console.error(`Failed to send email to user ${userId}:`, errorText);
+        }
+      } catch (emailError) {
+        console.error(`Error sending email to user ${userId}:`, emailError);
+      }
     }
 
-    console.log(`Creating ${notifications.length} notifications`);
+    console.log(`Creating ${notifications.length} notifications, sent ${emailsSent} emails`);
 
-    // Insert all notifications
     if (notifications.length > 0) {
       const { error: insertError } = await supabase
         .from('notifications')
@@ -184,6 +216,7 @@ serve(async (req) => {
       message: 'Expiration check complete',
       itemsChecked: expiringItems.length,
       notificationsCreated: notifications.length,
+      emailsSent,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
