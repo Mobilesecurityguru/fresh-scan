@@ -1,12 +1,15 @@
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Sparkles, TrendingDown, Shield } from 'lucide-react';
 import { PrivacyBadge } from './PrivacyBadge';
+import { useAuth } from '@/hooks/useAuth';
 
 interface HeroSectionProps {
   onGetStarted: () => void;
 }
 
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
+  const { user } = useAuth();
   return (
     <section id="hero" className="relative overflow-hidden py-12 md:py-20">
       {/* Background decoration */}
@@ -37,13 +40,24 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <Button variant="hero" onClick={onGetStarted}>
-              Start Tracking Free
-              <ArrowRight className="w-5 h-5" />
-            </Button>
-            <Button variant="outline" size="xl" className="rounded-xl">
-              See How It Works
-            </Button>
+            {user ? (
+              <Button variant="hero" onClick={onGetStarted}>
+                Go to Dashboard
+                <ArrowRight className="w-5 h-5" />
+              </Button>
+            ) : (
+              <>
+                <Button variant="hero" asChild>
+                  <Link to="/auth">
+                    Start Tracking Free
+                    <ArrowRight className="w-5 h-5" />
+                  </Link>
+                </Button>
+                <Button variant="outline" size="xl" className="rounded-xl" asChild>
+                  <Link to="/auth">Sign In</Link>
+                </Button>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground mb-8">
