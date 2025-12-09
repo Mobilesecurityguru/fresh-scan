@@ -18,6 +18,7 @@ import { ScanGroceries } from '@/components/ScanGroceries';
 import { MealSuggestions } from '@/components/MealSuggestions';
 import { ShoppingList } from '@/components/ShoppingList';
 import { NutritionTracker } from '@/components/NutritionTracker';
+import { NutritionReports } from '@/components/NutritionReports';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -144,6 +145,7 @@ export default function Inventory() {
               fat: item.fat ?? null,
             }))}
           />
+          <NutritionReports />
         </div>
 
         {/* Stats Cards */}
