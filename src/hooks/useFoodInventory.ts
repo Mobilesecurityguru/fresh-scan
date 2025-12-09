@@ -19,6 +19,13 @@ export interface FoodItem {
   is_consumed: boolean;
   created_at: string;
   updated_at: string;
+  // Nutrition fields
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  fiber: number | null;
+  serving_size: string | null;
 }
 
 export interface NewFoodItem {
