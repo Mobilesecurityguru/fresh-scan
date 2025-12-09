@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      barcode_history: {
+        Row: {
+          barcode: string
+          category: string | null
+          created_at: string
+          default_expiry_days: number | null
+          default_quantity: number | null
+          id: string
+          last_scanned_at: string | null
+          name: string
+          price: number | null
+          scan_count: number | null
+          storage_location: string | null
+          unit: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          barcode: string
+          category?: string | null
+          created_at?: string
+          default_expiry_days?: number | null
+          default_quantity?: number | null
+          id?: string
+          last_scanned_at?: string | null
+          name: string
+          price?: number | null
+          scan_count?: number | null
+          storage_location?: string | null
+          unit?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          barcode?: string
+          category?: string | null
+          created_at?: string
+          default_expiry_days?: number | null
+          default_quantity?: number | null
+          id?: string
+          last_scanned_at?: string | null
+          name?: string
+          price?: number | null
+          scan_count?: number | null
+          storage_location?: string | null
+          unit?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       food_inventory: {
         Row: {
           calories: number | null

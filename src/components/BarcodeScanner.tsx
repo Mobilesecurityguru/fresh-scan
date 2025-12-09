@@ -4,11 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Scan, Camera, X, Loader2, Package, Check } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Scan, Camera, X, Loader2, Package, Check, History, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { addDays, format } from 'date-fns';
 
 interface ProductInfo {
   found: boolean;
@@ -22,11 +25,38 @@ interface ProductInfo {
   fat?: number;
   fiber?: number;
   brand?: string;
+  fromHistory?: boolean;
+  defaultExpiryDays?: number;
+  defaultQuantity?: number;
+  storageLocation?: string;
+  price?: number;
+}
+
+interface BarcodeHistoryItem {
+  id: string;
+  barcode: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  default_quantity: number;
+  default_expiry_days: number;
+  price: number | null;
+  storage_location: string;
+  scan_count: number;
+  last_scanned_at: string;
 }
 
 interface BarcodeScannerProps {
   onItemAdded?: () => void;
 }
+
+const storageLocations = [
+  { value: 'fridge', label: 'Fridge', icon: '🧊' },
+  { value: 'freezer', label: 'Freezer', icon: '❄️' },
+  { value: 'pantry', label: 'Pantry', icon: '🗄️' },
+  { value: 'counter', label: 'Counter', icon: '🍎' },
+  { value: 'cabinet', label: 'Cabinet', icon: '🚪' },
+];
 
 export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
   const { user } = useAuth();
@@ -35,17 +65,38 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
+  const [currentBarcode, setCurrentBarcode] = useState('');
   const [product, setProduct] = useState<ProductInfo | null>(null);
   const [expirationDate, setExpirationDate] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [storageLocation, setStorageLocation] = useState('pantry');
+  const [recentScans, setRecentScans] = useState<BarcodeHistoryItem[]>([]);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (user && open) {
+      fetchRecentScans();
+    }
     return () => {
       stopScanner();
     };
-  }, []);
+  }, [user, open]);
+
+  const fetchRecentScans = async () => {
+    if (!user) return;
+    
+    const { data } = await supabase
+      .from('barcode_history')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('last_scanned_at', { ascending: false })
+      .limit(5);
+    
+    if (data) {
+      setRecentScans(data as BarcodeHistoryItem[]);
+    }
+  };
 
   const stopScanner = async () => {
     if (scannerRef.current) {
@@ -87,11 +138,53 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
     }
   };
 
+  const checkBarcodeHistory = async (barcode: string): Promise<BarcodeHistoryItem | null> => {
+    if (!user) return null;
+    
+    const { data } = await supabase
+      .from('barcode_history')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('barcode', barcode)
+      .maybeSingle();
+    
+    return data as BarcodeHistoryItem | null;
+  };
+
   const lookupBarcode = async (barcode: string) => {
     setLoading(true);
     setProduct(null);
+    setCurrentBarcode(barcode);
 
     try {
+      // First check local history
+      const historyItem = await checkBarcodeHistory(barcode);
+      
+      if (historyItem) {
+        // Found in history - use saved data
+        setProduct({
+          found: true,
+          name: historyItem.name,
+          category: historyItem.category || undefined,
+          fromHistory: true,
+          defaultExpiryDays: historyItem.default_expiry_days,
+          defaultQuantity: historyItem.default_quantity,
+          storageLocation: historyItem.storage_location,
+          price: historyItem.price || undefined,
+        });
+        
+        // Set defaults from history
+        const defaultExpiry = addDays(new Date(), historyItem.default_expiry_days);
+        setExpirationDate(format(defaultExpiry, 'yyyy-MM-dd'));
+        setQuantity(historyItem.default_quantity);
+        setStorageLocation(historyItem.storage_location);
+        
+        toast.success('Found in your scan history!', { icon: '📋' });
+        setLoading(false);
+        return;
+      }
+
+      // Not in history, look up online
       const { data, error } = await supabase.functions.invoke('lookup-barcode', {
         body: { barcode },
       });
@@ -101,9 +194,10 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
       if (data.found) {
         setProduct(data);
         // Set default expiration to 7 days from now
-        const defaultExpiry = new Date();
-        defaultExpiry.setDate(defaultExpiry.getDate() + 7);
-        setExpirationDate(defaultExpiry.toISOString().split('T')[0]);
+        const defaultExpiry = addDays(new Date(), 7);
+        setExpirationDate(format(defaultExpiry, 'yyyy-MM-dd'));
+        setQuantity(1);
+        setStorageLocation('pantry');
       } else {
         toast.error('Product not found. Try a different barcode.');
         setProduct({ found: false });
@@ -113,6 +207,65 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
       toast.error('Failed to look up barcode');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveToBarcodeHistory = async () => {
+    if (!user || !product?.found || !currentBarcode) return;
+
+    const expiryDays = Math.ceil(
+      (new Date(expirationDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    try {
+      // Upsert barcode history
+      const { error } = await supabase
+        .from('barcode_history')
+        .upsert({
+          user_id: user.id,
+          barcode: currentBarcode,
+          name: product.name || 'Unknown Product',
+          category: product.category || null,
+          default_quantity: quantity,
+          default_expiry_days: Math.max(1, expiryDays),
+          storage_location: storageLocation,
+          scan_count: 1,
+          last_scanned_at: new Date().toISOString(),
+        }, {
+          onConflict: 'user_id,barcode',
+        });
+
+      if (error) {
+        console.error('Error saving to barcode history:', error);
+      }
+    } catch (err) {
+      console.error('Error saving barcode history:', err);
+    }
+  };
+
+  const updateScanCount = async () => {
+    if (!user || !currentBarcode) return;
+
+    try {
+      const { data: existing } = await supabase
+        .from('barcode_history')
+        .select('scan_count')
+        .eq('user_id', user.id)
+        .eq('barcode', currentBarcode)
+        .maybeSingle();
+
+      if (existing) {
+        await supabase
+          .from('barcode_history')
+          .update({
+            scan_count: (existing.scan_count || 0) + 1,
+            last_scanned_at: new Date().toISOString(),
+          })
+          .eq('user_id', user.id)
+          .eq('barcode', currentBarcode);
+      }
+    } catch (err) {
+      console.error('Error updating scan count:', err);
     }
   };
 
@@ -128,6 +281,7 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
         image_url: product.image_url || null,
         expiration_date: expirationDate,
         quantity,
+        storage_location: storageLocation,
         calories: product.calories || null,
         protein: product.protein || null,
         carbs: product.carbs || null,
@@ -139,10 +293,18 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
 
       if (error) throw error;
 
+      // Save or update barcode history
+      if (product.fromHistory) {
+        await updateScanCount();
+      } else {
+        await saveToBarcodeHistory();
+      }
+
       toast.success(`Added ${product.name} to inventory`);
       setOpen(false);
       setProduct(null);
       setManualBarcode('');
+      setCurrentBarcode('');
       onItemAdded?.();
     } catch (err) {
       console.error('Error adding item:', err);
@@ -152,11 +314,30 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
     }
   };
 
+  const handleQuickAdd = (historyItem: BarcodeHistoryItem) => {
+    setCurrentBarcode(historyItem.barcode);
+    setProduct({
+      found: true,
+      name: historyItem.name,
+      category: historyItem.category || undefined,
+      fromHistory: true,
+      defaultExpiryDays: historyItem.default_expiry_days,
+      defaultQuantity: historyItem.default_quantity,
+      storageLocation: historyItem.storage_location,
+    });
+    
+    const defaultExpiry = addDays(new Date(), historyItem.default_expiry_days);
+    setExpirationDate(format(defaultExpiry, 'yyyy-MM-dd'));
+    setQuantity(historyItem.default_quantity);
+    setStorageLocation(historyItem.storage_location);
+  };
+
   const handleClose = () => {
     stopScanner();
     setOpen(false);
     setProduct(null);
     setManualBarcode('');
+    setCurrentBarcode('');
   };
 
   if (!user) return null;
@@ -182,7 +363,7 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
         </Card>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Scan className="w-5 h-5" />
@@ -193,6 +374,29 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
         <div className="space-y-4">
           {!product && !loading && (
             <>
+              {/* Recent Scans */}
+              {recentScans.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <History className="w-4 h-4" />
+                    Recent scans
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recentScans.map((item) => (
+                      <Badge
+                        key={item.id}
+                        variant="secondary"
+                        className="cursor-pointer hover:bg-secondary/80 py-1.5 px-3"
+                        onClick={() => handleQuickAdd(item)}
+                      >
+                        <Sparkles className="w-3 h-3 mr-1.5 text-primary" />
+                        {item.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Scanner View */}
               <div
                 id="barcode-reader"
@@ -264,7 +468,15 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
                   </div>
                 )}
                 <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">{product.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-foreground">{product.name}</h3>
+                    {product.fromHistory && (
+                      <Badge variant="outline" className="text-xs gap-1">
+                        <History className="w-3 h-3" />
+                        Saved
+                      </Badge>
+                    )}
+                  </div>
                   {product.brand && (
                     <p className="text-sm text-muted-foreground">{product.brand}</p>
                   )}
@@ -299,6 +511,25 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <Label>Storage Location</Label>
+                <Select value={storageLocation} onValueChange={setStorageLocation}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {storageLocations.map((loc) => (
+                      <SelectItem key={loc.value} value={loc.value}>
+                        <span className="flex items-center gap-2">
+                          <span>{loc.icon}</span>
+                          <span>{loc.label}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -306,6 +537,7 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
                   onClick={() => {
                     setProduct(null);
                     setManualBarcode('');
+                    setCurrentBarcode('');
                   }}
                 >
                   Scan Another
@@ -337,6 +569,7 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
                 onClick={() => {
                   setProduct(null);
                   setManualBarcode('');
+                  setCurrentBarcode('');
                 }}
               >
                 Try Another Barcode
