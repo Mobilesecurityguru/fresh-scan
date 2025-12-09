@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Bell, Mail, Clock, Save, Loader2, Apple, Flame, Beef, Wheat, Droplet } from 'lucide-react';
 import { DataExport } from '@/components/DataExport';
+import { HouseholdSettings } from '@/components/HouseholdSettings';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -224,6 +225,9 @@ export default function Settings() {
           </Card>
         ) : (
           <div className="space-y-6">
+            {/* Household Settings */}
+            <HouseholdSettings />
+
             {/* Nutrition Goals */}
             <Card>
               <CardHeader>

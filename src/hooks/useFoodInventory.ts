@@ -28,6 +28,8 @@ export interface FoodItem {
   serving_size: string | null;
   // Price tracking
   price: number | null;
+  // Household sharing
+  household_id: string | null;
 }
 
 export interface NewFoodItem {
@@ -212,12 +214,28 @@ export function useFoodInventory() {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
+      // Fetch personal items and household items (RLS handles the filtering)
+      // First get user's household membership
+      const { data: memberData } = await supabase
+        .from('household_members')
+        .select('household_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      let query = supabase
         .from('food_inventory')
         .select('*')
-        .eq('user_id', user.id)
-        .eq('is_consumed', false)
-        .order('expiration_date', { ascending: true });
+        .eq('is_consumed', false);
+
+      if (memberData?.household_id) {
+        // Get both personal items and household items
+        query = query.or(`user_id.eq.${user.id},household_id.eq.${memberData.household_id}`);
+      } else {
+        // Only personal items
+        query = query.eq('user_id', user.id);
+      }
+
+      const { data, error } = await query.order('expiration_date', { ascending: true });
 
       if (error) throw error;
       setItems((data || []) as FoodItem[]);

@@ -23,6 +23,7 @@ export type Database = {
           expiration_date: string
           fat: number | null
           fiber: number | null
+          household_id: string | null
           id: string
           image_url: string | null
           is_consumed: boolean
@@ -45,6 +46,7 @@ export type Database = {
           expiration_date: string
           fat?: number | null
           fiber?: number | null
+          household_id?: string | null
           id?: string
           image_url?: string | null
           is_consumed?: boolean
@@ -67,6 +69,7 @@ export type Database = {
           expiration_date?: string
           fat?: number | null
           fiber?: number | null
+          household_id?: string | null
           id?: string
           image_url?: string | null
           is_consumed?: boolean
@@ -80,6 +83,73 @@ export type Database = {
           unit?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_inventory_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_members: {
+        Row: {
+          household_id: string
+          id: string
+          joined_at: string
+          role: Database["public"]["Enums"]["household_role"]
+          user_id: string
+        }
+        Insert: {
+          household_id: string
+          id?: string
+          joined_at?: string
+          role?: Database["public"]["Enums"]["household_role"]
+          user_id: string
+        }
+        Update: {
+          household_id?: string
+          id?: string
+          joined_at?: string
+          role?: Database["public"]["Enums"]["household_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      households: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          invite_code: string | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          invite_code?: string | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          invite_code?: string | null
+          name?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -327,9 +397,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_household_id: { Args: { _user_id: string }; Returns: string }
+      is_household_admin: {
+        Args: { _household_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_household_member: {
+        Args: { _household_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
+      household_role: "owner" | "admin" | "member"
       notification_type:
         | "expiration_warning"
         | "recall_alert"
@@ -462,6 +541,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      household_role: ["owner", "admin", "member"],
       notification_type: [
         "expiration_warning",
         "recall_alert",
