@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Bell, Mail, Clock, Save, Loader2, Apple, Flame, Beef, Wheat, Droplet } from 'lucide-react';
+import { DataExport } from '@/components/DataExport';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -450,6 +451,9 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Data Export */}
+            <DataExport />
 
             {/* Save button at bottom for mobile */}
             {hasChanges && (
