@@ -251,6 +251,44 @@ export type Database = {
           },
         ]
       }
+      meal_prep_reminders: {
+        Row: {
+          created_at: string
+          id: string
+          is_sent: boolean
+          meal_plan_id: string
+          remind_at: string
+          reminder_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_sent?: boolean
+          meal_plan_id: string
+          remind_at: string
+          reminder_type?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_sent?: boolean
+          meal_plan_id?: string
+          remind_at?: string
+          reminder_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_prep_reminders_meal_plan_id_fkey"
+            columns: ["meal_plan_id"]
+            isOneToOne: false
+            referencedRelation: "meal_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           created_at: string

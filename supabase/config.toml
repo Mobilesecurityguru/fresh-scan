@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.transcribe-voice]
 verify_jwt = false
+
+[functions.check-meal-reminders]
+verify_jwt = false
