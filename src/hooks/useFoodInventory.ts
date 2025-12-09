@@ -26,6 +26,8 @@ export interface FoodItem {
   fat: number | null;
   fiber: number | null;
   serving_size: string | null;
+  // Price tracking
+  price: number | null;
 }
 
 export interface NewFoodItem {
@@ -36,6 +38,7 @@ export interface NewFoodItem {
   purchase_date?: string;
   expiration_date: string;
   notes?: string;
+  price?: number;
 }
 
 // Legacy exports for backward compatibility

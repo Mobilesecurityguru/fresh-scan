@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon, Plus } from 'lucide-react';
+import { CalendarIcon, Plus, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -60,6 +60,7 @@ const formSchema = z.object({
   category: z.string().optional(),
   quantity: z.coerce.number().min(1).default(1),
   unit: z.string().default('item'),
+  price: z.coerce.number().min(0).optional(),
   purchase_date: z.date().optional(),
   expiration_date: z.date({ required_error: 'Expiration date is required' }),
   notes: z.string().max(500).optional(),
@@ -82,6 +83,7 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
       category: undefined,
       quantity: 1,
       unit: 'item',
+      price: undefined,
       notes: '',
     },
   });
@@ -92,6 +94,7 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
       category: data.category,
       quantity: data.quantity,
       unit: data.unit,
+      price: data.price,
       purchase_date: data.purchase_date?.toISOString().split('T')[0],
       expiration_date: data.expiration_date.toISOString().split('T')[0],
       notes: data.notes,
@@ -204,6 +207,31 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
                 />
               </div>
             </div>
+
+            <FormField
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Price ($)</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        className="pl-9"
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

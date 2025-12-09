@@ -20,6 +20,7 @@ import { MealSuggestions } from '@/components/MealSuggestions';
 import { ShoppingList } from '@/components/ShoppingList';
 import { NutritionTracker } from '@/components/NutritionTracker';
 import { NutritionReports } from '@/components/NutritionReports';
+import { SavingsStats } from '@/components/SavingsStats';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
@@ -148,6 +149,15 @@ export default function Inventory() {
             }))}
           />
           <NutritionReports />
+          <SavingsStats 
+            items={items.map(item => ({
+              id: item.id,
+              name: item.name,
+              price: item.price ?? null,
+              is_consumed: item.is_consumed,
+              expiration_date: item.expiration_date,
+            }))}
+          />
         </div>
 
         {/* Stats Cards */}

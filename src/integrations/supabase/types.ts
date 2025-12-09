@@ -28,6 +28,7 @@ export type Database = {
           is_consumed: boolean
           name: string
           notes: string | null
+          price: number | null
           protein: number | null
           purchase_date: string | null
           quantity: number | null
@@ -49,6 +50,7 @@ export type Database = {
           is_consumed?: boolean
           name: string
           notes?: string | null
+          price?: number | null
           protein?: number | null
           purchase_date?: string | null
           quantity?: number | null
@@ -70,6 +72,7 @@ export type Database = {
           is_consumed?: boolean
           name?: string
           notes?: string | null
+          price?: number | null
           protein?: number | null
           purchase_date?: string | null
           quantity?: number | null
