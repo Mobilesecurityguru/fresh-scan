@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, GripVertical, Copy, Clipboard } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -61,6 +61,7 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
   const [generatingList, setGeneratingList] = useState(false);
   const [draggedMeal, setDraggedMeal] = useState<MealPlan | null>(null);
   const [dropTarget, setDropTarget] = useState<{ date: string; mealType: string } | null>(null);
+  const [copiedMeal, setCopiedMeal] = useState<{ saved_meal_id: string | null; custom_meal_name: string | null; name: string } | null>(null);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -181,6 +182,41 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
     setDraggedMeal(null);
   };
 
+  const copyMeal = (meal: MealPlan) => {
+    setCopiedMeal({
+      saved_meal_id: meal.saved_meal_id,
+      custom_meal_name: meal.custom_meal_name,
+      name: meal.saved_meals?.name || meal.custom_meal_name || 'Meal'
+    });
+    toast.success(`Copied "${meal.saved_meals?.name || meal.custom_meal_name}" - click any slot to paste`);
+  };
+
+  const pasteMeal = async (date: string, mealType: string) => {
+    if (!user || !copiedMeal) return;
+
+    try {
+      const { error } = await supabase.from('meal_plans').insert({
+        user_id: user.id,
+        date,
+        meal_type: mealType,
+        saved_meal_id: copiedMeal.saved_meal_id,
+        custom_meal_name: copiedMeal.custom_meal_name
+      });
+
+      if (error) throw error;
+
+      toast.success(`Pasted "${copiedMeal.name}"`);
+      fetchMealPlans();
+    } catch (err) {
+      console.error('Error pasting meal:', err);
+      toast.error('Failed to paste meal');
+    }
+  };
+
+  const clearCopiedMeal = () => {
+    setCopiedMeal(null);
+  };
+
   const generateShoppingList = async () => {
     if (!user) return;
 
@@ -273,6 +309,18 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
             Weekly Meal Plan
           </CardTitle>
           <div className="flex items-center gap-2">
+            {copiedMeal && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm animate-fade-in">
+                <Clipboard className="h-3.5 w-3.5" />
+                <span className="font-medium truncate max-w-[120px]">{copiedMeal.name}</span>
+                <button
+                  onClick={clearCopiedMeal}
+                  className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -379,12 +427,25 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                               <span className="truncate font-medium flex-1">
                                 {meal.saved_meals?.name || meal.custom_meal_name}
                               </span>
-                              <button
-                                onClick={() => removeMealFromPlan(meal.id)}
-                                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity flex-shrink-0"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    copyMeal(meal);
+                                  }}
+                                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-opacity flex-shrink-0 p-0.5"
+                                  title="Copy meal"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                </button>
+                                <button
+                                  onClick={() => removeMealFromPlan(meal.id)}
+                                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity flex-shrink-0 p-0.5"
+                                  title="Remove meal"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
                             </div>
                           ))}
                           <Dialog
@@ -402,11 +463,30 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                           >
                             <DialogTrigger asChild>
                               <button
-                                onClick={() => setAddingMeal({ date: day, mealType })}
-                                className="w-full p-1 text-xs text-muted-foreground hover:text-primary hover:bg-primary/5 rounded transition-colors flex items-center justify-center gap-1"
+                                onClick={() => {
+                                  if (copiedMeal) {
+                                    pasteMeal(dateStr, mealType);
+                                  } else {
+                                    setAddingMeal({ date: day, mealType });
+                                  }
+                                }}
+                                className={`w-full p-1 text-xs rounded transition-colors flex items-center justify-center gap-1 ${
+                                  copiedMeal
+                                    ? 'text-primary hover:bg-primary/10 border border-dashed border-primary/50'
+                                    : 'text-muted-foreground hover:text-primary hover:bg-primary/5'
+                                }`}
                               >
-                                <Plus className="h-3 w-3" />
-                                <span className="hidden lg:inline">Add</span>
+                                {copiedMeal ? (
+                                  <>
+                                    <Clipboard className="h-3 w-3" />
+                                    <span className="hidden lg:inline">Paste</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus className="h-3 w-3" />
+                                    <span className="hidden lg:inline">Add</span>
+                                  </>
+                                )}
                               </button>
                             </DialogTrigger>
                             <DialogContent>
@@ -499,7 +579,7 @@ export function WeeklyMealPlanner({ savedMeals, inventoryItems }: WeeklyMealPlan
                 {mealPlans.filter(p => p.saved_meal_id).length} from recipes
               </Badge>
               <span className="text-xs text-muted-foreground ml-2">
-                💡 Drag meals to move them
+                💡 Drag to move, click <Copy className="h-3 w-3 inline" /> to copy
               </span>
             </div>
           </div>
