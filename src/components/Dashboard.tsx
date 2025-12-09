@@ -12,7 +12,7 @@ import { AlertTriangle, Utensils, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function Dashboard() {
-  const { foods, urgentFoods, mealSuggestions, stats, removeFood } = useFoodInventory();
+  const { foods, urgentFoods, mealSuggestions, legacyStats, removeFood } = useFoodInventory();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleRemove = (id: string) => {
@@ -98,7 +98,7 @@ export function Dashboard() {
           <div data-upload>
             <PhotoUpload onScan={handleScan} />
           </div>
-          <StatsCard stats={stats} />
+          <StatsCard stats={legacyStats} />
           <PrivacyBadge variant="full" />
         </div>
       </div>
