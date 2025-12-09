@@ -30,6 +30,8 @@ export interface FoodItem {
   price: number | null;
   // Household sharing
   household_id: string | null;
+  // Storage location
+  storage_location: string | null;
 }
 
 export interface NewFoodItem {
@@ -41,6 +43,7 @@ export interface NewFoodItem {
   expiration_date: string;
   notes?: string;
   price?: number;
+  storage_location?: string;
 }
 
 // Legacy exports for backward compatibility
@@ -259,6 +262,7 @@ export function useFoodInventory() {
         purchase_date: newItem.purchase_date || null,
         expiration_date: newItem.expiration_date,
         notes: newItem.notes || null,
+        storage_location: newItem.storage_location || 'pantry',
       });
 
       if (error) throw error;
