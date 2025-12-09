@@ -1,15 +1,19 @@
+import { useState } from 'react';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { FoodCard } from './FoodCard';
+import { FoodCardSkeleton } from './FoodCardSkeleton';
 import { MealCard } from './MealCard';
 import { StatsCard } from './StatsCard';
 import { PhotoUpload } from './PhotoUpload';
 import { PrivacyBadge } from './PrivacyBadge';
+import { EmptyState } from './EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Utensils, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function Dashboard() {
   const { foods, urgentFoods, mealSuggestions, stats, removeFood } = useFoodInventory();
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleRemove = (id: string) => {
     removeFood(id);
@@ -19,7 +23,13 @@ export function Dashboard() {
   };
 
   const handleScan = () => {
-    // Scan completed - toast is handled in PhotoUpload
+    setIsLoading(true);
+    // Simulate loading state for demo
+    setTimeout(() => setIsLoading(false), 1500);
+  };
+
+  const scrollToUpload = () => {
+    document.querySelector('[data-upload]')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -47,11 +57,21 @@ export function Dashboard() {
               <Badge variant="secondary">{foods.length} items</Badge>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
-              {foods.map((food) => (
-                <FoodCard key={food.id} food={food} onRemove={handleRemove} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <FoodCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : foods.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+                {foods.map((food) => (
+                  <FoodCard key={food.id} food={food} onRemove={handleRemove} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState type="inventory" onAction={scrollToUpload} />
+            )}
           </section>
 
           {/* Meal Suggestions */}
@@ -61,17 +81,23 @@ export function Dashboard() {
               <h2 className="text-lg font-bold text-foreground">Smart Meal Ideas</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
-              {mealSuggestions.map((meal) => (
-                <MealCard key={meal.id} meal={meal} />
-              ))}
-            </div>
+            {mealSuggestions.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+                {mealSuggestions.map((meal) => (
+                  <MealCard key={meal.id} meal={meal} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState type="meals" />
+            )}
           </section>
         </div>
 
         {/* Right Column - Sidebar */}
         <div className="space-y-6">
-          <PhotoUpload onScan={handleScan} />
+          <div data-upload>
+            <PhotoUpload onScan={handleScan} />
+          </div>
           <StatsCard stats={stats} />
           <PrivacyBadge variant="full" />
         </div>
