@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      food_inventory: {
+        Row: {
+          category: string | null
+          created_at: string
+          expiration_date: string
+          id: string
+          image_url: string | null
+          is_consumed: boolean
+          name: string
+          notes: string | null
+          purchase_date: string | null
+          quantity: number | null
+          unit: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          expiration_date: string
+          id?: string
+          image_url?: string | null
+          is_consumed?: boolean
+          name: string
+          notes?: string | null
+          purchase_date?: string | null
+          quantity?: number | null
+          unit?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          expiration_date?: string
+          id?: string
+          image_url?: string | null
+          is_consumed?: boolean
+          name?: string
+          notes?: string | null
+          purchase_date?: string | null
+          quantity?: number | null
+          unit?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
