@@ -1,18 +1,42 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Camera, Upload, Sparkles, X } from 'lucide-react';
+import { Camera, Upload, Sparkles, X, Check, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useFoodInventory } from '@/hooks/useFoodInventory';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+
+interface ScannedItem {
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  estimated_days_until_expiry: number;
+  selected: boolean;
+}
 
 interface PhotoUploadProps {
-  onScan: () => void;
+  onScan?: () => void;
 }
 
 export function PhotoUpload({ onScan }: PhotoUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [scannedItems, setScannedItems] = useState<ScannedItem[]>([]);
+  const [showResults, setShowResults] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { addItem } = useFoodInventory();
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -47,17 +71,108 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
     }
   };
 
-  const handleAnalyze = () => {
-    setIsAnalyzing(true);
+  const handleAnalyze = async () => {
+    if (!preview) return;
     
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setPreview(null);
-      onScan();
-      toast.success('Groceries detected!', {
-        description: '6 items added to your inventory',
+    setIsAnalyzing(true);
+    setScannedItems([]);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('scan-groceries', {
+        body: { imageBase64: preview },
       });
-    }, 2000);
+
+      if (error) throw error;
+
+      if (data.error) {
+        toast.error('Scan failed', {
+          description: data.error,
+        });
+        return;
+      }
+
+      if (data.items && data.items.length > 0) {
+        const itemsWithSelection = data.items.map((item: Omit<ScannedItem, 'selected'>) => ({
+          ...item,
+          selected: true,
+        }));
+        setScannedItems(itemsWithSelection);
+        setShowResults(true);
+        toast.success('Scan complete', {
+          description: `Found ${data.items.length} item${data.items.length === 1 ? '' : 's'}`,
+        });
+      } else {
+        toast.error('No items found', {
+          description: 'Try taking a clearer photo of your groceries.',
+        });
+      }
+    } catch (error) {
+      console.error('Scan error:', error);
+      toast.error('Scan failed', {
+        description: 'Unable to scan groceries. Please try again.',
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const toggleItem = (index: number) => {
+    setScannedItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, selected: !item.selected } : item))
+    );
+  };
+
+  const selectAll = () => {
+    setScannedItems((prev) => prev.map((item) => ({ ...item, selected: true })));
+  };
+
+  const deselectAll = () => {
+    setScannedItems((prev) => prev.map((item) => ({ ...item, selected: false })));
+  };
+
+  const addSelectedItems = async () => {
+    const selectedItems = scannedItems.filter((item) => item.selected);
+    if (selectedItems.length === 0) {
+      toast.error('No items selected', {
+        description: 'Please select at least one item to add.',
+      });
+      return;
+    }
+
+    setIsAdding(true);
+
+    try {
+      for (const item of selectedItems) {
+        const expirationDate = new Date();
+        expirationDate.setDate(expirationDate.getDate() + item.estimated_days_until_expiry);
+
+        await addItem({
+          name: item.name,
+          category: item.category,
+          quantity: item.quantity,
+          unit: item.unit,
+          expiration_date: expirationDate.toISOString().split('T')[0],
+        });
+      }
+
+      toast.success('Items added', {
+        description: `${selectedItems.length} item${selectedItems.length === 1 ? '' : 's'} added to your inventory.`,
+      });
+
+      // Reset state
+      setShowResults(false);
+      setScannedItems([]);
+      setPreview(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      onScan?.();
+    } catch (error) {
+      console.error('Error adding items:', error);
+      toast.error('Error', {
+        description: 'Some items could not be added. Please try again.',
+      });
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   const clearPreview = () => {
@@ -67,93 +182,181 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
     }
   };
 
-  return (
-    <Card variant="glass" className="overflow-hidden">
-      <CardContent className="p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Camera className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-bold text-foreground">Snap & Track</h2>
-        </div>
+  const selectedCount = scannedItems.filter((i) => i.selected).length;
 
-        {preview ? (
-          <div className="relative">
-            <img
-              src={preview}
-              alt="Grocery preview"
-              className="w-full h-48 object-cover rounded-xl"
-            />
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm"
-              onClick={clearPreview}
+  return (
+    <>
+      <Card variant="glass" className="overflow-hidden">
+        <CardContent className="p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Camera className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold text-foreground">Snap & Track</h2>
+          </div>
+
+          {preview ? (
+            <div className="relative">
+              <img
+                src={preview}
+                alt="Grocery preview"
+                className="w-full h-48 object-cover rounded-xl"
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm"
+                onClick={clearPreview}
+                disabled={isAnalyzing}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+              
+              <Button
+                variant="fresh"
+                className="w-full mt-4"
+                onClick={handleAnalyze}
+                disabled={isAnalyzing}
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    Identify Groceries
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : (
+            <div
+              className={`
+                relative border-2 border-dashed rounded-xl p-8 text-center
+                transition-all duration-200 cursor-pointer
+                ${isDragging 
+                  ? 'border-primary bg-primary/5 scale-[1.02]' 
+                  : 'border-border hover:border-primary/50 hover:bg-secondary/50'
+                }
+              `}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
             >
-              <X className="w-4 h-4" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handleFileInput}
+              />
+              
+              <div className="flex flex-col items-center gap-3">
+                <div className="p-4 rounded-full bg-primary/10">
+                  <Upload className="w-8 h-8 text-primary" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Drop your grocery photo
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    or click to take a picture
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <p className="text-xs text-muted-foreground text-center mt-4">
+            AI-powered recognition identifies items and sets freshness timers automatically
+          </p>
+        </CardContent>
+      </Card>
+
+      <Dialog open={showResults} onOpenChange={setShowResults}>
+        <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Check className="w-5 h-5 text-primary" />
+              Groceries Detected
+            </DialogTitle>
+            <DialogDescription>
+              Select items to add to your inventory. Expiration dates are estimated based on
+              typical shelf life.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center justify-between py-2 border-b">
+            <span className="text-sm text-muted-foreground">
+              {selectedCount} of {scannedItems.length} selected
+            </span>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={selectAll}>
+                Select All
+              </Button>
+              <Button variant="ghost" size="sm" onClick={deselectAll}>
+                Deselect
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto space-y-2 py-2">
+            {scannedItems.map((item, index) => (
+              <div
+                key={index}
+                className={`flex items-center gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
+                  item.selected ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'
+                }`}
+                onClick={() => toggleItem(index)}
+              >
+                <Checkbox checked={item.selected} onCheckedChange={() => toggleItem(index)} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <Badge variant="secondary" className="text-xs">
+                      {item.category}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                    <span>
+                      {item.quantity} {item.unit}
+                      {item.quantity > 1 && item.unit === 'item' ? 's' : ''}
+                    </span>
+                    <span>•</span>
+                    <span>~{item.estimated_days_until_expiry} days shelf life</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-3 pt-4 border-t">
+            <Button variant="outline" className="flex-1" onClick={() => setShowResults(false)}>
+              Cancel
             </Button>
-            
             <Button
-              variant="fresh"
-              className="w-full mt-4"
-              onClick={handleAnalyze}
-              disabled={isAnalyzing}
+              variant="hero"
+              className="flex-1"
+              onClick={addSelectedItems}
+              disabled={isAdding || selectedCount === 0}
             >
-              {isAnalyzing ? (
+              {isAdding ? (
                 <>
-                  <Sparkles className="w-4 h-4 animate-pulse" />
-                  Analyzing...
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Adding...
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
-                  Identify Groceries
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add {selectedCount} Item{selectedCount !== 1 ? 's' : ''}
                 </>
               )}
             </Button>
           </div>
-        ) : (
-          <div
-            className={`
-              relative border-2 border-dashed rounded-xl p-8 text-center
-              transition-all duration-200 cursor-pointer
-              ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.02]' 
-                : 'border-border hover:border-primary/50 hover:bg-secondary/50'
-              }
-            `}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={handleFileInput}
-            />
-            
-            <div className="flex flex-col items-center gap-3">
-              <div className="p-4 rounded-full bg-primary/10">
-                <Upload className="w-8 h-8 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">
-                  Drop your grocery photo
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  or click to take a picture
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <p className="text-xs text-muted-foreground text-center mt-4">
-          AI-powered recognition identifies items and sets freshness timers automatically
-        </p>
-      </CardContent>
-    </Card>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
