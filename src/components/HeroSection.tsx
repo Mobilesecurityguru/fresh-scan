@@ -11,9 +11,9 @@ interface HeroSectionProps {
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
   const { user } = useAuth();
   return (
-    <section id="hero" className="relative overflow-hidden py-16 md:py-28">
+    <section id="hero" className="relative py-16 md:py-28">
       {/* Subtle background pattern */}
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
         {/* Soft gradient base */}
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-secondary/30" />
         {/* Minimal decorative circles */}
