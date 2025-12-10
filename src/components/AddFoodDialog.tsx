@@ -79,11 +79,25 @@ type FormData = z.infer<typeof formSchema>;
 
 interface AddFoodDialogProps {
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
-export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
-  const [open, setOpen] = useState(false);
+export function AddFoodDialog({ trigger, open: controlledOpen, onOpenChange, onSuccess }: AddFoodDialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const { addItem } = useFoodInventory();
+
+  // Support both controlled and uncontrolled modes
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (value: boolean) => {
+    if (isControlled) {
+      onOpenChange?.(value);
+    } else {
+      setInternalOpen(value);
+    }
+  };
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -114,6 +128,7 @@ export function AddFoodDialog({ trigger }: AddFoodDialogProps) {
     if (!error) {
       form.reset();
       setOpen(false);
+      onSuccess?.();
     }
   };
 

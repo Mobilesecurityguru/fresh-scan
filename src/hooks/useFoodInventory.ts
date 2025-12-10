@@ -77,102 +77,11 @@ export function getFreshnessPercentage(addedDate: Date, expiryDate: Date): numbe
   return Math.max(0, Math.min(100, (remaining / total) * 100));
 }
 
-// Mock data for demo mode
-const INITIAL_FOODS: LegacyFoodItem[] = [
-  {
-    id: '1',
-    name: 'Organic Spinach',
-    category: 'Vegetables',
-    emoji: '🥬',
-    addedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-    quantity: 1,
-    unit: 'bag',
-    estimatedValue: 4.99,
-  },
-  {
-    id: '2',
-    name: 'Greek Yogurt',
-    category: 'Dairy',
-    emoji: '🥛',
-    addedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-    quantity: 2,
-    unit: 'cups',
-    estimatedValue: 6.50,
-  },
-  {
-    id: '3',
-    name: 'Avocados',
-    category: 'Fruits',
-    emoji: '🥑',
-    addedDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-    quantity: 3,
-    unit: 'pieces',
-    estimatedValue: 5.97,
-  },
-  {
-    id: '4',
-    name: 'Chicken Breast',
-    category: 'Protein',
-    emoji: '🍗',
-    addedDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
-    quantity: 1.5,
-    unit: 'lbs',
-    estimatedValue: 12.99,
-  },
-  {
-    id: '5',
-    name: 'Fresh Berries',
-    category: 'Fruits',
-    emoji: '🍓',
-    addedDate: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 0.5 * 24 * 60 * 60 * 1000),
-    quantity: 1,
-    unit: 'container',
-    estimatedValue: 7.99,
-  },
-  {
-    id: '6',
-    name: 'Whole Milk',
-    category: 'Dairy',
-    emoji: '🥛',
-    addedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    expiryDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    quantity: 1,
-    unit: 'gallon',
-    estimatedValue: 5.49,
-  },
-];
+// Empty initial state - no mock data for authenticated users
+// Mock data is only used in demo mode for non-authenticated users
+const INITIAL_FOODS: LegacyFoodItem[] = [];
 
-const MEAL_SUGGESTIONS: MealSuggestion[] = [
-  {
-    id: '1',
-    name: 'Berry Yogurt Parfait',
-    description: 'Layer fresh berries with Greek yogurt and granola',
-    ingredients: ['Fresh Berries', 'Greek Yogurt'],
-    cookTime: '5 mins',
-    urgency: 'use-today',
-  },
-  {
-    id: '2',
-    name: 'Spinach Avocado Salad',
-    description: 'Fresh spinach with sliced avocado and lemon dressing',
-    ingredients: ['Organic Spinach', 'Avocados'],
-    cookTime: '10 mins',
-    urgency: 'use-soon',
-  },
-  {
-    id: '3',
-    name: 'Grilled Chicken Bowl',
-    description: 'Seasoned chicken over greens with avocado',
-    ingredients: ['Chicken Breast', 'Organic Spinach', 'Avocados'],
-    cookTime: '25 mins',
-    urgency: 'use-soon',
-  },
-];
+const MEAL_SUGGESTIONS: MealSuggestion[] = [];
 
 export function useFoodInventory() {
   const { user } = useAuth();
@@ -180,7 +89,7 @@ export function useFoodInventory() {
   const [items, setItems] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Legacy state for demo mode
+  // Legacy state for demo mode (empty by default)
   const [legacyFoods, setLegacyFoods] = useState<LegacyFoodItem[]>(INITIAL_FOODS);
 
   useEffect(() => {

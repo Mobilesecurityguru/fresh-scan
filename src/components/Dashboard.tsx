@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
+import { useAuth } from '@/hooks/useAuth';
 import { FoodCard } from './FoodCard';
 import { FoodCardSkeleton } from './FoodCardSkeleton';
 import { MealCard } from './MealCard';
@@ -7,13 +8,31 @@ import { StatsCard } from './StatsCard';
 import { PhotoUpload } from './PhotoUpload';
 import { PrivacyBadge } from './PrivacyBadge';
 import { EmptyState } from './EmptyState';
+import { OnboardingWizard } from './OnboardingWizard';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Utensils, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function Dashboard() {
-  const { foods, urgentFoods, mealSuggestions, legacyStats, removeFood } = useFoodInventory();
+  const { user } = useAuth();
+  const { items, loading, foods, urgentFoods, mealSuggestions, legacyStats, removeFood } = useFoodInventory();
   const [isLoading, setIsLoading] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+
+  // Show onboarding wizard if user is logged in and has no real database items
+  useEffect(() => {
+    if (user && !loading && items.length === 0 && !hasCompletedOnboarding) {
+      setShowOnboarding(true);
+    } else {
+      setShowOnboarding(false);
+    }
+  }, [user, loading, items.length, hasCompletedOnboarding]);
+
+  const handleOnboardingComplete = () => {
+    setHasCompletedOnboarding(true);
+    setShowOnboarding(false);
+  };
 
   const handleRemove = (id: string) => {
     removeFood(id);
@@ -31,6 +50,15 @@ export function Dashboard() {
   const scrollToUpload = () => {
     document.querySelector('[data-upload]')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  // Show onboarding wizard for logged-in users with empty inventory
+  if (user && showOnboarding) {
+    return (
+      <div className="container px-4 py-8">
+        <OnboardingWizard onComplete={handleOnboardingComplete} />
+      </div>
+    );
+  }
 
   return (
     <div className="container px-4 py-8">
