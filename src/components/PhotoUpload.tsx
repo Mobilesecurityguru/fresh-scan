@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Camera, Upload, Sparkles, X, Check, Loader2, Plus, Minus, Pencil } from 'lucide-react';
+import { Camera, Upload, Sparkles, X, Check, Loader2, Plus, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
