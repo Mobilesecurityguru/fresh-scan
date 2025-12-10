@@ -5,7 +5,7 @@ import { useAuth } from './useAuth';
 export interface Household {
   id: string;
   name: string;
-  invite_code: string;
+  invite_code: string | null; // Only visible to admins/owners
   created_by: string;
   created_at: string;
 }
@@ -49,8 +49,21 @@ export function useHousehold() {
 
       if (memberData && memberData.households) {
         const householdData = memberData.households as unknown as Household;
-        setHousehold(householdData);
-        setUserRole(memberData.role as 'owner' | 'admin' | 'member');
+        const role = memberData.role as 'owner' | 'admin' | 'member';
+        setUserRole(role);
+
+        // Fetch invite code securely (only admins/owners will get the actual code)
+        let inviteCode: string | null = null;
+        if (role === 'owner' || role === 'admin') {
+          const { data: codeData } = await supabase
+            .rpc('get_household_invite_code', { _household_id: householdData.id });
+          inviteCode = codeData;
+        }
+
+        setHousehold({
+          ...householdData,
+          invite_code: inviteCode,
+        });
 
         // Fetch all members
         const { data: membersData, error: membersError } = await supabase
@@ -108,27 +121,16 @@ export function useHousehold() {
   const joinHousehold = async (inviteCode: string) => {
     if (!user) return { error: 'Not authenticated' };
 
-    // Find household by invite code
-    const { data: householdData, error: findError } = await supabase
-      .from('households')
-      .select('id')
-      .eq('invite_code', inviteCode.toLowerCase())
-      .maybeSingle();
-
-    if (findError) return { error: findError.message };
-    if (!householdData) return { error: 'Invalid invite code' };
-
-    // Join the household
-    const { error: joinError } = await supabase
-      .from('household_members')
-      .insert({ 
-        household_id: householdData.id, 
-        user_id: user.id,
-        role: 'member'
-      });
+    // Use the secure RPC function to join with invite code validation
+    const { data, error: joinError } = await supabase
+      .rpc('join_household_with_invite_code', { _invite_code: inviteCode.toLowerCase() });
 
     if (joinError) {
-      if (joinError.code === '23505') {
+      // Parse error message from the function
+      if (joinError.message.includes('Invalid invite code')) {
+        return { error: 'Invalid invite code' };
+      }
+      if (joinError.message.includes('Already a member')) {
         return { error: 'You are already a member of this household' };
       }
       return { error: joinError.message };

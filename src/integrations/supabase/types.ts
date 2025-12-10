@@ -545,6 +545,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_household_invite_code: {
+        Args: { _household_id: string }
+        Returns: string
+      }
       get_user_household_id: { Args: { _user_id: string }; Returns: string }
       is_household_admin: {
         Args: { _household_id: string; _user_id: string }
@@ -553,6 +557,10 @@ export type Database = {
       is_household_member: {
         Args: { _household_id: string; _user_id: string }
         Returns: boolean
+      }
+      join_household_with_invite_code: {
+        Args: { _invite_code: string }
+        Returns: string
       }
     }
     Enums: {
