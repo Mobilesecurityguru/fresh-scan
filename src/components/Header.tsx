@@ -27,14 +27,14 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-lg">
       <div className="container flex h-16 items-center justify-between px-4">
-        <div className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
           <div className="p-2 rounded-xl gradient-fresh">
             <Leaf className="w-5 h-5 text-primary-foreground" />
           </div>
           <span className="text-xl font-bold text-foreground">
             Fresh<span className="text-gradient-fresh">Track</span>
           </span>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-2">
           {user && (
