@@ -324,15 +324,40 @@ export function useFoodInventory() {
     });
   }, [legacyFoods]);
 
+  // Calculate real stats from database items
   const legacyStats: WasteStats = useMemo(() => {
-    const currentInventoryValue = legacyFoods.reduce((sum, f) => sum + f.estimatedValue, 0);
+    // Calculate current inventory value from items with prices
+    const currentInventoryValue = items.reduce((sum, item) => {
+      return sum + (item.price || 0) * (item.quantity || 1);
+    }, 0);
+    
+    // Items saved = total items currently in inventory (not consumed)
+    const itemsSaved = items.length;
+    
+    // Calculate consumed items for waste reduction (would need historical data)
+    // For now, estimate based on items that are being tracked
+    const totalTracked = items.length;
+    const expired = items.filter(item => {
+      const status = getItemFreshnessStatus(item.expiration_date);
+      return status.daysLeft < 0;
+    }).length;
+    
+    // Waste reduced = percentage of items not expired
+    const wasteReduced = totalTracked > 0 
+      ? Math.round(((totalTracked - expired) / totalTracked) * 100)
+      : 0;
+    
+    // Money saved estimation (based on items consumed before expiry)
+    // Rough estimate: $3 average per item saved
+    const totalSaved = (totalTracked - expired) * 3;
+    
     return {
-      totalSaved: 127.50,
-      itemsSaved: 23,
-      wasteReduced: 85,
+      totalSaved,
+      itemsSaved,
+      wasteReduced: wasteReduced || 0,
       currentInventoryValue,
     };
-  }, [legacyFoods]);
+  }, [items]);
 
   return {
     // New database-connected properties
