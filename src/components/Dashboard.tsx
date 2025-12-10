@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
 import { useAuth } from '@/hooks/useAuth';
-import { FoodCard } from './FoodCard';
+import { FoodItemCard } from './FoodItemCard';
 import { FoodCardSkeleton } from './FoodCardSkeleton';
 import { MealCard } from './MealCard';
 import { StatsCard } from './StatsCard';
@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 
 export function Dashboard() {
   const { user } = useAuth();
-  const { items, loading, foods, urgentFoods, mealSuggestions, legacyStats, removeFood } = useFoodInventory();
+  const { items, loading, mealSuggestions, legacyStats, markAsConsumed, getFreshnessStatus } = useFoodInventory();
   const [isLoading, setIsLoading] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
@@ -34,12 +34,18 @@ export function Dashboard() {
     setShowOnboarding(false);
   };
 
-  const handleRemove = (id: string) => {
-    removeFood(id);
+  const handleRemove = async (id: string) => {
+    await markAsConsumed(id);
     toast.success('Item marked as used!', {
       description: 'Great job reducing waste!',
     });
   };
+
+  // Calculate urgent foods from database items
+  const urgentFoods = items.filter(item => {
+    const status = getFreshnessStatus(item.expiration_date);
+    return status.daysLeft >= 0 && status.daysLeft <= 2;
+  });
 
   const handleScan = () => {
     setIsLoading(true);
@@ -82,7 +88,7 @@ export function Dashboard() {
                 <Package className="w-5 h-5 text-primary" />
                 <h2 className="text-lg font-bold text-foreground">Your Inventory</h2>
               </div>
-              <Badge variant="secondary">{foods.length} items</Badge>
+              <Badge variant="secondary">{items.length} items</Badge>
             </div>
 
             {isLoading ? (
@@ -91,10 +97,10 @@ export function Dashboard() {
                   <FoodCardSkeleton key={i} />
                 ))}
               </div>
-            ) : foods.length > 0 ? (
+            ) : items.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
-                {foods.map((food) => (
-                  <FoodCard key={food.id} food={food} onRemove={handleRemove} />
+                {items.map((item) => (
+                  <FoodItemCard key={item.id} item={item} />
                 ))}
               </div>
             ) : (
