@@ -54,10 +54,11 @@
     --gradient-card-warning: linear-gradient(135deg, hsl(35 70% 95%) 0%, hsl(45 60% 97%) 100%);
     --gradient-card-danger: linear-gradient(135deg, hsl(0 50% 96%) 0%, hsl(10 40% 97%) 100%);
 
-    /* Shadows */
-    --shadow-soft: 0 4px 20px -4px hsl(150 20% 30% / 0.08);
-    --shadow-card: 0 8px 32px -8px hsl(150 20% 30% / 0.1);
-    --shadow-glow-fresh: 0 0 40px hsl(145 65% 42% / 0.2);
+    /* Shadows - refined for minimal aesthetic */
+    --shadow-soft: 0 1px 3px hsl(150 20% 30% / 0.04), 0 4px 12px -2px hsl(150 20% 30% / 0.06);
+    --shadow-card: 0 2px 8px -2px hsl(150 20% 30% / 0.06), 0 12px 24px -4px hsl(150 20% 30% / 0.08);
+    --shadow-card-hover: 0 4px 12px -2px hsl(150 20% 30% / 0.08), 0 20px 40px -8px hsl(150 20% 30% / 0.12);
+    --shadow-glow-fresh: 0 0 0 1px hsl(145 65% 42% / 0.1), 0 8px 24px -4px hsl(145 65% 42% / 0.15);
     --shadow-glow-warning: 0 0 40px hsl(35 95% 55% / 0.2);
 
     --sidebar-background: 0 0% 98%;
@@ -146,6 +147,10 @@
     box-shadow: var(--shadow-card);
   }
 
+  .shadow-card-hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
   .glow-fresh {
     box-shadow: var(--shadow-glow-fresh);
   }
@@ -159,6 +164,26 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Minimal card lift effect */
+  .card-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Subtle border glow on focus/hover */
+  .border-glow {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .border-glow:hover {
+    border-color: hsl(var(--primary) / 0.3);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.06);
   }
 }
 

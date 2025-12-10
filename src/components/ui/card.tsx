@@ -4,16 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "rounded-2xl border text-card-foreground transition-all duration-300",
+  "rounded-2xl border text-card-foreground transition-all duration-200 card-lift",
   {
     variants: {
       variant: {
-        default: "bg-card shadow-soft hover:shadow-card",
-        fresh: "bg-gradient-to-br from-fresh/5 to-fresh/10 border-fresh/20 shadow-soft hover:glow-fresh",
-        warning: "bg-gradient-to-br from-expiring-soon/5 to-expiring-soon/10 border-expiring-soon/20 shadow-soft hover:glow-warning",
-        danger: "bg-gradient-to-br from-expired/5 to-expired/10 border-expired/20 shadow-soft",
-        savings: "bg-gradient-to-br from-savings/5 to-savings/10 border-savings/20 shadow-soft",
-        glass: "bg-card/80 backdrop-blur-md border-border/50 shadow-soft",
+        default: "bg-card shadow-soft border-border/60 hover:border-border",
+        fresh: "bg-card border-fresh/20 shadow-soft hover:border-fresh/40 hover:shadow-card",
+        warning: "bg-card border-expiring-soon/20 shadow-soft hover:border-expiring-soon/40 hover:shadow-card",
+        danger: "bg-card border-expired/20 shadow-soft hover:border-expired/40",
+        savings: "bg-card border-savings/20 shadow-soft hover:border-savings/40 hover:shadow-card",
+        glass: "bg-card/90 backdrop-blur-sm border-border/40 shadow-soft hover:border-border/60 hover:shadow-card",
+        minimal: "bg-transparent border-border/40 hover:bg-card/50 hover:border-border/60",
       },
     },
     defaultVariants: {

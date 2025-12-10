@@ -11,32 +11,46 @@ interface HeroSectionProps {
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
   const { user } = useAuth();
   return (
-    <section id="hero" className="relative overflow-hidden py-12 md:py-20">
-      {/* Background decoration */}
+    <section id="hero" className="relative overflow-hidden py-16 md:py-28">
+      {/* Subtle background pattern */}
       <div className="absolute inset-0 -z-10">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-fresh/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-savings/10 rounded-full blur-3xl" />
+        {/* Soft gradient base */}
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-secondary/30" />
+        {/* Minimal decorative circles */}
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/[0.03] rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/[0.03] rounded-full blur-3xl" />
+        {/* Subtle grid pattern */}
+        <div 
+          className="absolute inset-0 opacity-[0.015]"
+          style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
+            backgroundSize: '32px 32px'
+          }}
+        />
       </div>
 
       <div className="container px-4">
         <div className="max-w-3xl mx-auto text-center stagger-children">
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/8 text-primary text-sm font-medium border border-primary/10 transition-colors hover:bg-primary/12">
               <Sparkles className="w-4 h-4" />
               AI-Powered Food Tracking
             </div>
             <PrivacyBadge variant="inline" />
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-extrabold text-foreground leading-tight mb-6">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-foreground leading-[1.1] tracking-tight mb-6">
             Never Waste
-            <span className="block text-gradient-fresh">Food Again</span>
+            <span className="block text-gradient-fresh mt-1">Food Again</span>
           </h1>
 
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed">
             Snap a photo of your groceries. Our AI identifies every item, predicts freshness, 
-            and helps you eat everything before it spoils. 
-            <span className="font-semibold text-foreground"> Save money. Reduce waste. Eat better.</span>
+            and helps you eat everything before it spoils.
+          </p>
+          
+          <p className="text-base font-semibold text-foreground mb-10 tracking-wide">
+            Save money. Reduce waste. Eat better.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
@@ -60,26 +74,40 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground mb-8">
-            <div className="flex items-center gap-2">
-              <TrendingDown className="w-4 h-4 text-savings" />
-              <span>Avg. <strong className="text-foreground">$127</strong> saved/month</span>
+          {/* Stats - cleaner minimal cards */}
+          <div className="flex flex-wrap items-stretch justify-center gap-4 md:gap-6 mb-10">
+            <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-card border border-border/50 shadow-soft transition-all duration-200 hover:shadow-card hover:border-border">
+              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-savings/10">
+                <TrendingDown className="w-4 h-4 text-savings" />
+              </div>
+              <div className="text-left">
+                <p className="text-lg font-bold text-foreground">$127</p>
+                <p className="text-xs text-muted-foreground">saved/month</p>
+              </div>
             </div>
-            <div className="w-px h-4 bg-border hidden sm:block" />
-            <div className="flex items-center gap-2">
-              <span>🥬</span>
-              <span><strong className="text-foreground">85%</strong> less food waste</span>
+            <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-card border border-border/50 shadow-soft transition-all duration-200 hover:shadow-card hover:border-border">
+              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-fresh/10">
+                <span className="text-lg">🥬</span>
+              </div>
+              <div className="text-left">
+                <p className="text-lg font-bold text-foreground">85%</p>
+                <p className="text-xs text-muted-foreground">less waste</p>
+              </div>
             </div>
-            <div className="w-px h-4 bg-border hidden sm:block" />
-            <div className="flex items-center gap-2">
-              <span>⚡</span>
-              <span><strong className="text-foreground">2 seconds</strong> to scan</span>
+            <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-card border border-border/50 shadow-soft transition-all duration-200 hover:shadow-card hover:border-border">
+              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10">
+                <span className="text-lg">⚡</span>
+              </div>
+              <div className="text-left">
+                <p className="text-lg font-bold text-foreground">2 sec</p>
+                <p className="text-xs text-muted-foreground">to scan</p>
+              </div>
             </div>
           </div>
 
-          {/* Privacy Trust Banner */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/50 border border-border text-sm text-muted-foreground">
-            <Shield className="w-4 h-4 text-primary" />
+          {/* Privacy Trust Banner - minimal */}
+          <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-muted/40 text-sm text-muted-foreground">
+            <Shield className="w-4 h-4 text-primary/70" />
             <span>Your data stays private. Always.</span>
           </div>
         </div>
