@@ -1,7 +1,8 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Camera, Upload, Sparkles, X, Check, Loader2, Plus } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Camera, Upload, Sparkles, X, Check, Loader2, Plus, Minus, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useFoodInventory } from '@/hooks/useFoodInventory';
@@ -119,6 +120,36 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
   const toggleItem = (index: number) => {
     setScannedItems((prev) =>
       prev.map((item, i) => (i === index ? { ...item, selected: !item.selected } : item))
+    );
+  };
+
+  const updateItemField = (index: number, field: keyof ScannedItem, value: string | number) => {
+    setScannedItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const adjustQuantity = (index: number, delta: number) => {
+    setScannedItems((prev) =>
+      prev.map((item, i) => {
+        if (i === index) {
+          const newQty = Math.max(1, item.quantity + delta);
+          return { ...item, quantity: newQty };
+        }
+        return item;
+      })
+    );
+  };
+
+  const adjustDays = (index: number, delta: number) => {
+    setScannedItems((prev) =>
+      prev.map((item, i) => {
+        if (i === index) {
+          const newDays = Math.max(1, item.estimated_days_until_expiry + delta);
+          return { ...item, estimated_days_until_expiry: newDays };
+        }
+        return item;
+      })
     );
   };
 
@@ -306,26 +337,104 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
             {scannedItems.map((item, index) => (
               <div
                 key={index}
-                className={`flex items-center gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
+                className={`p-3 rounded-lg border transition-colors ${
                   item.selected ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'
                 }`}
-                onClick={() => toggleItem(index)}
               >
-                <Checkbox checked={item.selected} onCheckedChange={() => toggleItem(index)} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground">{item.name}</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {item.category}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                    <span>
-                      {item.quantity} {item.unit}
-                      {item.quantity > 1 && item.unit === 'item' ? 's' : ''}
-                    </span>
-                    <span>•</span>
-                    <span>~{item.estimated_days_until_expiry} days shelf life</span>
+                <div className="flex items-start gap-3">
+                  <Checkbox 
+                    checked={item.selected} 
+                    onCheckedChange={() => toggleItem(index)}
+                    className="mt-1"
+                  />
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {/* Editable name row */}
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={item.name}
+                        onChange={(e) => updateItemField(index, 'name', e.target.value)}
+                        className="h-8 text-sm font-medium flex-1"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      <Badge variant="secondary" className="text-xs shrink-0">
+                        {item.category}
+                      </Badge>
+                    </div>
+                    
+                    {/* Quantity and days controls */}
+                    <div className="flex items-center gap-4 flex-wrap">
+                      {/* Quantity control */}
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground mr-1">Qty:</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustQuantity(index, -1);
+                          }}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </Button>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={item.quantity}
+                          onChange={(e) => updateItemField(index, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
+                          className="h-6 w-12 text-center text-xs px-1"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustQuantity(index, 1);
+                          }}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                        <span className="text-xs text-muted-foreground ml-1">{item.unit}{item.quantity > 1 && item.unit === 'item' ? 's' : ''}</span>
+                      </div>
+                      
+                      {/* Days until expiry control */}
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground mr-1">Expires in:</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustDays(index, -1);
+                          }}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </Button>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={item.estimated_days_until_expiry}
+                          onChange={(e) => updateItemField(index, 'estimated_days_until_expiry', Math.max(1, parseInt(e.target.value) || 1))}
+                          className="h-6 w-12 text-center text-xs px-1"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustDays(index, 1);
+                          }}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                        <span className="text-xs text-muted-foreground ml-1">days</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
