@@ -1,9 +1,83 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const FREE_DAILY_AI_LIMIT = 3;
+
+async function checkPremiumAndUsage(authHeader: string | null): Promise<{ allowed: boolean; isPremium: boolean; userId: string | null; error?: string }> {
+  if (!authHeader) {
+    return { allowed: false, isPremium: false, userId: null, error: 'Authentication required' };
+  }
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  // Get user from auth header
+  const token = authHeader.replace('Bearer ', '');
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+  
+  if (authError || !user) {
+    return { allowed: false, isPremium: false, userId: null, error: 'Invalid authentication' };
+  }
+
+  // Check subscription status
+  const { data: subscription } = await supabase
+    .from('user_subscriptions')
+    .select('is_premium')
+    .eq('user_id', user.id)
+    .single();
+
+  if (subscription?.is_premium) {
+    return { allowed: true, isPremium: true, userId: user.id };
+  }
+
+  // Check daily usage for free users
+  const today = new Date().toISOString().split('T')[0];
+  const { data: usage } = await supabase
+    .from('daily_usage')
+    .select('ai_feature_count')
+    .eq('user_id', user.id)
+    .eq('usage_date', today)
+    .single();
+
+  const count = usage?.ai_feature_count ?? 0;
+  if (count >= FREE_DAILY_AI_LIMIT) {
+    return { allowed: false, isPremium: false, userId: user.id, error: `Daily AI limit reached (${FREE_DAILY_AI_LIMIT}). Upgrade to premium for unlimited access.` };
+  }
+
+  return { allowed: true, isPremium: false, userId: user.id };
+}
+
+async function incrementUsage(userId: string): Promise<void> {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  const today = new Date().toISOString().split('T')[0];
+  
+  const { data: existing } = await supabase
+    .from('daily_usage')
+    .select('id, ai_feature_count')
+    .eq('user_id', userId)
+    .eq('usage_date', today)
+    .single();
+
+  if (existing) {
+    await supabase
+      .from('daily_usage')
+      .update({ ai_feature_count: existing.ai_feature_count + 1 })
+      .eq('id', existing.id);
+  } else {
+    await supabase
+      .from('daily_usage')
+      .insert({ user_id: userId, usage_date: today, ai_feature_count: 1 });
+  }
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -11,6 +85,17 @@ serve(async (req) => {
   }
 
   try {
+    // Check premium status and usage limits
+    const authHeader = req.headers.get('authorization');
+    const { allowed, isPremium, userId, error } = await checkPremiumAndUsage(authHeader);
+    
+    if (!allowed) {
+      return new Response(
+        JSON.stringify({ error: error || 'Access denied' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { expiringItems } = await req.json();
     
     if (!expiringItems || expiringItems.length === 0) {
@@ -112,6 +197,11 @@ Focus on simple, practical recipes that most home cooks can make. Prioritize usi
       ...s,
       id: `meal-${Date.now()}-${index}`
     }));
+
+    // Increment usage for free users after successful AI call
+    if (!isPremium && userId) {
+      await incrementUsage(userId);
+    }
 
     return new Response(
       JSON.stringify({ suggestions: suggestionsWithIds }),
