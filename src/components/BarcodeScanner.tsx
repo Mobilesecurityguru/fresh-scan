@@ -7,11 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Scan, Camera, X, Loader2, Package, Check, History, Sparkles } from 'lucide-react';
+import { Scan, Camera, X, Loader2, Package, Check, History, Sparkles, Crown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { addDays, format } from 'date-fns';
+import { usePremium } from '@/hooks/usePremium';
+import { PremiumPaywall } from '@/components/PremiumPaywall';
 
 interface ProductInfo {
   found: boolean;
@@ -71,8 +73,10 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
   const [quantity, setQuantity] = useState(1);
   const [storageLocation, setStorageLocation] = useState('pantry');
   const [recentScans, setRecentScans] = useState<BarcodeHistoryItem[]>([]);
+  const [showPaywall, setShowPaywall] = useState(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { canUseAiFeature, remainingAiUses, incrementAiUsage, openPremiumCheckout, isPremium } = usePremium();
 
   useEffect(() => {
     if (user && open) {
@@ -157,11 +161,11 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
     setCurrentBarcode(barcode);
 
     try {
-      // First check local history
+      // First check local history (doesn't count as AI usage)
       const historyItem = await checkBarcodeHistory(barcode);
       
       if (historyItem) {
-        // Found in history - use saved data
+        // Found in history - use saved data (FREE)
         setProduct({
           found: true,
           name: historyItem.name,
@@ -173,13 +177,26 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
           price: historyItem.price || undefined,
         });
         
-        // Set defaults from history
         const defaultExpiry = addDays(new Date(), historyItem.default_expiry_days);
         setExpirationDate(format(defaultExpiry, 'yyyy-MM-dd'));
         setQuantity(historyItem.default_quantity);
         setStorageLocation(historyItem.storage_location);
         
         toast.success('Found in your scan history!', { icon: '📋' });
+        setLoading(false);
+        return;
+      }
+
+      // Not in history - this requires AI/API lookup (counts toward limit)
+      if (!canUseAiFeature) {
+        setShowPaywall(true);
+        setLoading(false);
+        return;
+      }
+
+      const canProceed = await incrementAiUsage();
+      if (!canProceed) {
+        setShowPaywall(true);
         setLoading(false);
         return;
       }
@@ -341,6 +358,15 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
   };
 
   if (!user) return null;
+
+  return (
+    <>
+    <PremiumPaywall 
+      open={showPaywall} 
+      onOpenChange={setShowPaywall}
+      onUpgrade={openPremiumCheckout}
+      remainingUses={remainingAiUses}
+    />
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => {
@@ -579,5 +605,6 @@ export function BarcodeScanner({ onItemAdded }: BarcodeScannerProps) {
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

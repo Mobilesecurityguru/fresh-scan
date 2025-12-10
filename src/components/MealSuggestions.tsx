@@ -3,11 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Clock, ChefHat, Loader2, AlertCircle, Heart, Trash2 } from 'lucide-react';
+import { Sparkles, Clock, ChefHat, Loader2, AlertCircle, Heart, Trash2, Crown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-
+import { usePremium } from '@/hooks/usePremium';
+import { PremiumPaywall } from '@/components/PremiumPaywall';
 interface MealSuggestion {
   id: string;
   name: string;
@@ -50,7 +51,8 @@ export function MealSuggestions({ expiringItems, onSavedMealsChange }: MealSugge
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
+  const [showPaywall, setShowPaywall] = useState(false);
+  const { canUseAiFeature, remainingAiUses, incrementAiUsage, openPremiumCheckout, isPremium } = usePremium();
   // Fetch saved meals
   useEffect(() => {
     if (!user) return;
@@ -92,10 +94,23 @@ export function MealSuggestions({ expiringItems, onSavedMealsChange }: MealSugge
       return;
     }
 
+    // Check if user can use AI feature
+    if (!canUseAiFeature) {
+      setShowPaywall(true);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
+      // Increment usage before making the request
+      const canProceed = await incrementAiUsage();
+      if (!canProceed) {
+        setShowPaywall(true);
+        setLoading(false);
+        return;
+      }
       const { data, error: fnError } = await supabase.functions.invoke('suggest-meals', {
         body: { expiringItems }
       });
@@ -191,12 +206,25 @@ export function MealSuggestions({ expiringItems, onSavedMealsChange }: MealSugge
   };
 
   return (
+    <>
+    <PremiumPaywall 
+      open={showPaywall} 
+      onOpenChange={setShowPaywall}
+      onUpgrade={openPremiumCheckout}
+      remainingUses={remainingAiUses}
+    />
     <Card className="border-border/50">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             <ChefHat className="h-5 w-5 text-primary" />
             AI Meal Suggestions
+            {isPremium && (
+              <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-xs">
+                <Crown className="w-3 h-3 mr-1" />
+                Premium
+              </Badge>
+            )}
           </CardTitle>
         </div>
       </CardHeader>
@@ -359,5 +387,6 @@ export function MealSuggestions({ expiringItems, onSavedMealsChange }: MealSugge
         </Tabs>
       </CardContent>
     </Card>
+    </>
   );
 }
