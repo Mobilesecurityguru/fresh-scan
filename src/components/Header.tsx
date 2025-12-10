@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Leaf, Settings, LogOut, User, Package, Menu, X } from 'lucide-react';
+import { Leaf, Settings, LogOut, User, Package, Menu, Crown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import {
@@ -14,6 +14,8 @@ import {
 import { NotificationsDropdown } from '@/components/NotificationsDropdown';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { PremiumBadge } from '@/components/PremiumBadge';
+import { UsageIndicator } from '@/components/UsageIndicator';
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -42,6 +44,9 @@ export function Header() {
               {user.email}
             </p>
           </div>
+          <div className="px-2 py-2">
+            <UsageIndicator />
+          </div>
           <Link to="/inventory" onClick={closeMobileMenu}>
             <Button variant="ghost" className="w-full justify-start gap-3">
               <Package className="w-5 h-5" />
@@ -54,6 +59,9 @@ export function Header() {
               Settings
             </Button>
           </Link>
+          <div className="px-2 pt-2">
+            <PremiumBadge variant="button" />
+          </div>
           <Button 
             variant="ghost" 
             className="w-full justify-start gap-3 text-destructive hover:text-destructive"
@@ -88,6 +96,7 @@ export function Header() {
         {/* Desktop Navigation */}
         {!isMobile && (
           <div className="flex items-center gap-2">
+            {user && <PremiumBadge variant="compact" />}
             {user && (
               <Link to="/inventory">
                 <Button variant="ghost" size="icon">
