@@ -39,7 +39,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             <PrivacyBadge variant="inline" />
           </div>
 
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-foreground leading-[1.1] tracking-tight mb-6">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-foreground leading-[1.15] tracking-tight mb-6 pt-1">
             Never Waste
             <span className="block text-gradient-fresh mt-1">Food Again</span>
           </h1>
