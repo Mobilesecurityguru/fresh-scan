@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import Partners from "./pages/Partners";
 import Inventory from "./pages/Inventory";
 import Settings from "./pages/Settings";
+import Download from "./pages/Download";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,8 @@ const App = () => (
           <Route path="/partners" element={<Partners />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/download" element={<Download />} />
+          <Route path="/en-US/download" element={<Download />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

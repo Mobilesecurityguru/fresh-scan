@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Leaf, Settings, LogOut, User, Package, Menu, Crown } from 'lucide-react';
+import { Leaf, Settings, LogOut, User, Package, Menu, Crown, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import {
@@ -92,10 +92,16 @@ export function Header() {
             Fresh<span className="text-gradient-fresh">Track</span>
           </span>
         </Link>
-
         {/* Desktop Navigation */}
-        {!isMobile && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
+          <Link to="/download" className="btn btn--primary btn--sm max-sm:hidden">
+            <Download className="w-4 h-4 mr-2" />
+            Download
+          </Link>
+          
+          {/* Original desktop nav content */}
+          {!isMobile && (
+            <>
             {user && <PremiumBadge variant="compact" />}
             {user && (
               <Link to="/inventory">
@@ -139,8 +145,9 @@ export function Header() {
                 </Button>
               </Link>
             )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
 
         {/* Mobile Navigation */}
         {isMobile && (
