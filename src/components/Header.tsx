@@ -94,14 +94,12 @@ export function Header() {
         </Link>
         {/* Desktop Navigation */}
         <div className="flex items-center gap-2">
-          <Link to="/download" className="btn btn--primary btn--sm max-sm:hidden">
-            <Download className="w-4 h-4 mr-2" />
-            Download
-          </Link>
-          
-          {/* Original desktop nav content */}
           {!isMobile && (
             <>
+            <Link to="/download" className="btn btn--primary btn--sm">
+              <Download className="w-4 h-4 mr-2" />
+              Download
+            </Link>
             {user && <PremiumBadge variant="compact" />}
             {user && (
               <Link to="/inventory">

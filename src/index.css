@@ -205,12 +205,6 @@
     font-size: 0.875rem;
   }
 
-  @media (max-width: 640px) {
-    .max-sm\:hidden {
-      display: none !important;
-    }
-  }
-
   /* Subtle border glow on focus/hover */
   .border-glow {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
