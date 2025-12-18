@@ -79,34 +79,29 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
     setScannedItems([]);
 
     try {
-      const { data, error } = await supabase.functions.invoke('scan-groceries', {
-        body: { imageBase64: preview },
-      });
-
+      const base64 = preview.includes(',')
+        ? preview.split(',')[1]
+        : preview;
+    
+      const { data, error } = await supabase.functions.invoke(
+        'scan-groceries',
+        {
+          body: { imageBase64: base64 },
+        }
+      );
+    
       if (error) throw error;
-
-      if (data.error) {
+    
+      if (data?.error) {
         toast.error('Scan failed', {
           description: data.error,
         });
         return;
       }
-
-      if (data.items && data.items.length > 0) {
-        const itemsWithSelection = data.items.map((item: Omit<ScannedItem, 'selected'>) => ({
-          ...item,
-          selected: true,
-        }));
-        setScannedItems(itemsWithSelection);
-        setShowResults(true);
-        toast.success('Scan complete', {
-          description: `Found ${data.items.length} item${data.items.length === 1 ? '' : 's'}`,
-        });
-      } else {
-        toast.error('No items found', {
-          description: 'Try taking a clearer photo of your groceries.',
-        });
-      }
+    
+      // TODO: handle success here
+      // e.g. setScannedItems(data.items)
+    
     } catch (error) {
       console.error('Scan error:', error);
       toast.error('Scan failed', {
@@ -115,93 +110,7 @@ export function PhotoUpload({ onScan }: PhotoUploadProps) {
     } finally {
       setIsAnalyzing(false);
     }
-  };
-
-  const toggleItem = (index: number) => {
-    setScannedItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, selected: !item.selected } : item))
-    );
-  };
-
-  const updateItemField = (index: number, field: keyof ScannedItem, value: string | number) => {
-    setScannedItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
-    );
-  };
-
-  const adjustQuantity = (index: number, delta: number) => {
-    setScannedItems((prev) =>
-      prev.map((item, i) => {
-        if (i === index) {
-          const newQty = Math.max(1, item.quantity + delta);
-          return { ...item, quantity: newQty };
-        }
-        return item;
-      })
-    );
-  };
-
-  const adjustDays = (index: number, delta: number) => {
-    setScannedItems((prev) =>
-      prev.map((item, i) => {
-        if (i === index) {
-          const newDays = Math.max(1, item.estimated_days_until_expiry + delta);
-          return { ...item, estimated_days_until_expiry: newDays };
-        }
-        return item;
-      })
-    );
-  };
-
-  const selectAll = () => {
-    setScannedItems((prev) => prev.map((item) => ({ ...item, selected: true })));
-  };
-
-  const deselectAll = () => {
-    setScannedItems((prev) => prev.map((item) => ({ ...item, selected: false })));
-  };
-
-  const addSelectedItems = async () => {
-    const selectedItems = scannedItems.filter((item) => item.selected);
-    if (selectedItems.length === 0) {
-      toast.error('No items selected', {
-        description: 'Please select at least one item to add.',
-      });
-      return;
-    }
-
-    setIsAdding(true);
-
-    try {
-      for (const item of selectedItems) {
-        const expirationDate = new Date();
-        expirationDate.setDate(expirationDate.getDate() + item.estimated_days_until_expiry);
-
-        await addItem({
-          name: item.name,
-          category: item.category,
-          quantity: item.quantity,
-          unit: item.unit,
-          expiration_date: expirationDate.toISOString().split('T')[0],
-        });
-      }
-
-      toast.success('Items added', {
-        description: `${selectedItems.length} item${selectedItems.length === 1 ? '' : 's'} added to your inventory.`,
-      });
-
-      // Reset state
-      setShowResults(false);
-      setScannedItems([]);
-      setPreview(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      onScan?.();
-    } catch (error) {
-      console.error('Error adding items:', error);
-      toast.error('Error', {
-        description: 'Some items could not be added. Please try again.',
-      });
-    } finally {
+    
       setIsAdding(false);
     }
   };
